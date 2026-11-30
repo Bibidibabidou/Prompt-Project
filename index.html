@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reality Check · Guess the Gap</title>
+<meta name="description" content="How good are your guesses? A guessing game about women in Swiss tech. Tech has a place for her.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Geist:wght@400;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
@@ -12,14 +13,14 @@
 :root{
   --violet:#6C4BFF;      /* Matura violet, white text on it */
   --lime:#C6F432;        /* Apprenticeship lime, black text on it */
-  --sky:#7FD6FF;         /* Honest sky: ONLY the "how sure?" control */
+  --sky:#7FD6FF;         /* Honest sky: the "how sure?" control */
   --coral:#FF8A5B;       /* Surprise coral: "surprising", never "wrong" */
   --ink:#121212;         /* text, 3px outlines */
   --cloud:#EEF0FA;       /* page background */
   --white:#FFFFFF;       /* cards */
   --violet-text:#5A3BE8; /* small text in Matura colour */
   --lime-text:#3F6600;   /* small text in apprenticeship colour */
-  --muted:#454B5E;       /* secondary reading text, 8:1 on white */
+  --muted:#454B5E;       /* secondary text, 8:1 on white */
   --dot:#767C92;         /* class dots, 3.9:1 on white */
 
   --shout:"Bagel Fat One","Geist",system-ui,sans-serif;
@@ -27,229 +28,312 @@
   --mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 
   --outline:3px solid var(--ink);
-  --hard:0 6px 0 var(--ink);
-  --jelly:inset 0 6px 0 rgba(255,255,255,.4), inset 0 -8px 0 rgba(0,0,0,.18);
-  --r-tile:32px; --r-btn:28px;
+  --hard:0 5px 0 var(--ink);
+  --jelly:inset 0 5px 0 rgba(255,255,255,.4), inset 0 -7px 0 rgba(0,0,0,.18);
+  --r-tile:26px; --r-btn:24px;
+
+  /* One-screen layout.
+     --fs  : reading text, fixed, never below 16px.
+     --lab : labels that are not sentences (codes, source lines, axis), Geist Mono.
+     --k   : set by fit() when a screen is too tall; it shrinks ONLY headlines, big numbers,
+             spacing and tiles, never reading text. */
+  --u:1vh;
+  --k:1;
+  --fs:16px;
+  --lab:14px;
+  --g:calc(clamp(6px,calc(var(--u)*1.25),14px)*var(--k));
+  --pad:calc(clamp(10px,calc(var(--u)*1.8),18px)*var(--k));
+  --btn-h:max(48px,calc(clamp(50px,calc(var(--u)*7),58px)*var(--k)));
   color-scheme:light;
 }
+@supports (height:1dvh){:root{--u:1dvh}}
+
 *{box-sizing:border-box}
+html,body{height:100%}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--cloud);color:var(--ink);font:400 18px/1.5 var(--talk);
-  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{margin:0;background:var(--cloud);color:var(--ink);font:400 var(--fs)/1.42 var(--talk);overflow:hidden;overscroll-behavior:none}
 p{margin:0}
 h1,h2,h3{margin:0}
+a{color:inherit}
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+/* App frame: exactly one screen tall. HUD on top, content in the middle, main button at the bottom. */
+.app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:var(--g);
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--g);overflow:hidden;padding:2px 2px 7px;margin:-2px}
+#screen.spill{overflow-y:auto} /* last resort on very small phones only */
+.actions{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:var(--g);padding-top:2px}
+.actions.pair{flex-direction:row;justify-content:center}
+.actions.pair .btn{min-width:0;flex:1;padding-inline:12px}
+.grow{flex:1 1 0;min-height:0}
 
 /* Accent fallback: if Bagel Fat One lacks ä ö ü é è à, words with accents switch to Geist ExtraBold */
 .acc{font:inherit}
 html.no-accents .acc{font-family:var(--talk);font-weight:800}
 
-/* ============ Top bar & HUD ============ */
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.tag{font:400 14px/1.2 var(--mono);border:2px solid var(--ink);border-radius:999px;padding:6px 12px;background:var(--white)}
-.linkbtn{background:none;border:0;color:var(--violet-text);font:600 16px var(--talk);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:48px;padding:0 4px}
-.hud{display:flex;align-items:center;gap:12px}
-.lv{font:400 24px/1 var(--shout);white-space:nowrap}
-.xpbar{flex:1;height:22px;border:var(--outline);border-radius:999px;background:var(--white);overflow:hidden;position:relative}
+/* ============ HUD (one row) ============ */
+.hud{display:flex;align-items:center;gap:8px;min-height:48px}
+.lv{font:400 20px/1 var(--shout);white-space:nowrap}
+.xpbar{flex:1;min-width:40px;height:16px;border:var(--outline);border-radius:999px;background:var(--white);overflow:hidden;position:relative}
 .xpbar i{position:absolute;inset:0 auto 0 0;background:var(--lime);border-right:3px solid var(--ink);width:0}
 .xpbar i.zero{border-right:0}
-.xptxt{font:400 15px var(--mono);white-space:nowrap}
-.rail{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none}
-.rail li{font:600 15px var(--talk);border-top:6px solid #C9CDDC;padding-top:6px;color:var(--muted)}
+.xptxt{font:400 var(--lab) var(--mono);white-space:nowrap}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:48px;min-height:48px;padding:0 10px;border:var(--outline);border-radius:14px;background:var(--white);color:var(--ink);font:700 15px var(--talk);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.iconbtn svg{width:20px;height:20px}
+.rail{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.rail li{font:600 var(--lab)/1.2 var(--talk);border-top:5px solid #C9CDDC;padding-top:3px;color:var(--muted)}
 .rail li.on{border-color:var(--ink);color:var(--ink);font-weight:800}
 .rail li.on::before{content:"▸ "}
 .rail li.done{border-color:var(--ink);color:var(--ink)}
 .rail li.done::before{content:"✓ "}
+@media (max-height:720px){.rail li{font-size:0;padding-top:0}.rail li::before{content:none!important}}
 
 /* ============ Tiles (bento) ============ */
-.tile{background:var(--white);border:var(--outline);border-radius:var(--r-tile);box-shadow:var(--hard),var(--jelly);padding:22px 22px 26px;display:flex;flex-direction:column;gap:14px;position:relative}
+.tile{background:var(--white);border:var(--outline);border-radius:var(--r-tile);box-shadow:var(--hard),var(--jelly);padding:var(--pad) var(--pad) calc(var(--pad) + 3px);display:flex;flex-direction:column;gap:calc(var(--g)*.8);position:relative;flex-shrink:0}
 .tile.violet{background:var(--violet);color:var(--white)}
 .tile.lime{background:var(--lime);color:var(--ink)}
 .tile.coral{background:var(--coral);color:var(--ink)}
-.bento{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.span2{grid-column:1/-1}
-.screen{display:flex;flex-direction:column;gap:18px}
 
-.wordmark{font:400 clamp(58px,17vw,92px)/.9 var(--shout);letter-spacing:-.01em;margin-top:8px}
+.wordmark{font:400 min(15vw,calc(clamp(40px,calc(var(--u)*8.2),76px)*var(--k)))/.9 var(--shout);letter-spacing:-.01em}
 .shout{font-family:var(--shout);font-weight:400;line-height:1.05}
-.h-stage{font:400 clamp(44px,12vw,64px)/1 var(--shout)}
-.h-tile{font:400 clamp(26px,7vw,32px)/1.08 var(--shout)}
-.q{font:800 clamp(22px,6vw,26px)/1.25 var(--talk);text-wrap:pretty}
-.eyebrow{font:400 15px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.04em}
-.tile.violet .eyebrow{color:var(--white)}
+.h-stage{font:400 min(12vw,calc(clamp(34px,calc(var(--u)*6.4),52px)*var(--k)))/1 var(--shout)}
+.h-tile{font:400 calc(clamp(22px,calc(var(--u)*3.5),28px)*var(--k))/1.08 var(--shout)}
+.h-big{font:400 min(9.5vw,calc(clamp(28px,calc(var(--u)*5),42px)*var(--k)))/1.05 var(--shout);text-wrap:balance}
+.q{font:800 max(16px,calc(clamp(17px,calc(var(--u)*2.5),20px)*var(--k)))/1.3 var(--talk);text-wrap:pretty}
+.lead{font-size:max(16px,calc(clamp(17px,calc(var(--u)*2.6),20px)*var(--k)));line-height:1.38}
+.eyebrow{font:400 var(--lab)/1.3 var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .muted{color:var(--muted)}
-.lead{font-size:19px;padding:0 2px}
-.lead-q{font:400 clamp(24px,6.6vw,30px)/1.25 var(--talk);text-wrap:balance}
-.lead-sub{font-size:19px;margin-top:-4px}
-.tile.violet .lead-q{border-top:3px solid rgba(255,255,255,.55);padding-top:14px;margin-top:4px}
-.mono{font-family:var(--mono)}
-.src{font:400 16px/1.45 var(--mono);color:var(--muted)}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lead-q{font:400 max(17px,calc(clamp(18px,calc(var(--u)*2.9),24px)*var(--k)))/1.25 var(--talk);text-wrap:balance;border-top:3px solid rgba(255,255,255,.55);padding-top:calc(var(--g)*.9)}
+.src{font:400 var(--lab)/1.4 var(--mono);color:var(--muted)}
+.tile.violet .src{color:var(--white)}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.foot{font:400 16px/1.35 var(--talk);color:var(--muted);text-align:center}
+ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px}
+
+/* Title page: the dial row takes whatever height is left */
+.titlerow{flex:1 1 0;min-height:72px;max-height:190px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:var(--g)}
+.titlerow .tile{justify-content:center;align-items:center;padding:8px 12px;min-height:0;height:100%;overflow:hidden}
+.titlerow .dial{height:100%;max-height:130px;width:auto;max-width:100%;min-height:0}
+.titlerow .h-tile{font-size:clamp(18px,calc(var(--u)*3),26px)}
 
 /* Path chips: always the same size, whatever the path */
-.chip{display:inline-flex;align-items:center;min-height:34px;padding:4px 14px;border:var(--outline);border-radius:999px;font:700 16px/1.2 var(--talk);background:var(--white);color:var(--ink)}
-.chip.matura,.chip.appr{min-width:11em;justify-content:center}
+.chip{display:inline-flex;align-items:center;min-height:30px;padding:2px 12px;border:var(--outline);border-radius:999px;font:700 14px/1.2 var(--talk);background:var(--white);color:var(--ink)}
+.chip.matura,.chip.appr{min-width:10.5em;justify-content:center}
 .chip.matura{background:var(--violet);color:var(--white)}
 .chip.appr{background:var(--lime);color:var(--ink)}
-.code{font:600 16px var(--mono)}
+.code{font:600 var(--lab) var(--mono)}
+.progress{font:600 var(--lab) var(--mono);color:var(--muted);text-align:right}
 
 /* ============ Buttons (jelly press) ============ */
-.btn{display:flex;align-items:center;justify-content:center;align-self:center;width:auto;min-width:min(100%,260px);max-width:100%;min-height:64px;padding:12px 40px;border:var(--outline);border-radius:var(--r-btn);
-  box-shadow:var(--hard),var(--jelly);background:var(--violet);color:var(--white);font:400 26px/1 var(--shout);cursor:pointer;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn.second{background:var(--white);color:var(--ink);font:700 19px/1.2 var(--talk);min-height:56px}
+.btn{display:flex;align-items:center;justify-content:center;width:auto;min-width:min(100%,240px);max-width:100%;min-height:var(--btn-h);padding:6px 32px;border:var(--outline);border-radius:var(--r-btn);
+  box-shadow:var(--hard),var(--jelly);background:var(--violet);color:var(--white);font:400 max(18px,calc(clamp(20px,calc(var(--u)*3.1),24px)*var(--k)))/1 var(--shout);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;flex-shrink:0;text-decoration:none}
+.btn.second{background:var(--white);color:var(--ink);font:700 16px/1.2 var(--talk);min-height:48px;padding:6px 20px}
 .btn:disabled{background:#D7DAE6;color:#3A3F50;cursor:not-allowed;box-shadow:var(--hard)}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.tile.violet button:focus-visible,.tile.violet a:focus-visible{outline-color:var(--white)}
 [tabindex="-1"]:focus{outline:none}
 @media (prefers-reduced-motion:no-preference){
-  .btn,.sure label{transition:transform .28s cubic-bezier(.34,1.9,.5,1)}
-  .btn:not(:disabled):active,.sure label:active{transform:scale(1.06,.94);transition-duration:.07s}
+  .btn,.sure label,.iconbtn,.org{transition:transform .28s cubic-bezier(.34,1.9,.5,1)}
+  .btn:not(:disabled):active,.sure label:active,.iconbtn:active,.org:active{transform:scale(1.05,.95);transition-duration:.07s}
 }
 
-/* ============ Speech-bubble glossary tiles ============ */
-.bubbles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.bubble{background:var(--white);border:var(--outline);border-radius:24px;padding:14px 16px 16px;position:relative;box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;gap:4px}
-.bubble::after{content:"";position:absolute;left:26px;bottom:-13px;width:20px;height:20px;background:var(--white);border-right:var(--outline);border-bottom:var(--outline);transform:rotate(45deg);border-bottom-right-radius:4px}
-.bubble b{font-size:18px}
-.bubble p{font-size:18px;line-height:1.4}
+/* ============ Speech-bubble glossary tiles (onboarding) ============ */
+.bubbles{display:flex;flex-direction:column;gap:calc(var(--g) + 10px)}
+.bubble{background:var(--white);border:var(--outline);border-radius:22px;padding:calc(var(--pad)*.7) var(--pad) calc(var(--pad)*.8);position:relative;box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.bubble::after{content:"";position:absolute;left:24px;bottom:-12px;width:18px;height:18px;background:var(--white);border-right:var(--outline);border-bottom:var(--outline);transform:rotate(45deg);border-bottom-right-radius:4px}
 .bubble .t-matura{color:var(--violet-text)}
 .bubble .t-appr{color:var(--lime-text)}
-.bubbles .full{grid-column:1/-1}
-.bubbles.one{grid-template-columns:1fr}
+
+/* ============ Tappable keywords + definition popover ============ */
+.term{all:unset;display:inline;cursor:help;font:inherit;color:inherit;border-bottom:2px dotted currentColor;border-radius:2px;-webkit-tap-highlight-color:transparent;
+  padding:0 1px;margin:0;position:relative}
+.term .qm{display:inline-flex;align-items:center;justify-content:center;width:1.05em;height:1.05em;margin-left:2px;vertical-align:.35em;border:2px solid var(--ink);border-radius:50%;
+  background:var(--sky);font:800 .62em/1 var(--talk);color:var(--ink)}
+.tile.violet .term .qm{border-color:var(--white)}
+/* invisible padding so the tap target is 48px tall without moving the text */
+.term::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:48px;transform:translateY(-50%)}
+.term[aria-expanded="true"]{background:var(--sky);color:var(--ink)}
+.term:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#termPop{position:fixed;z-index:80;max-width:min(300px,calc(100vw - 24px));background:var(--white);border:var(--outline);border-radius:18px;box-shadow:0 4px 0 var(--ink);
+  padding:10px 14px 12px;font:400 16px/1.4 var(--talk);color:var(--ink);pointer-events:auto}
+#termPop b{display:block;font-weight:800}
+#termPop::before{content:"";position:absolute;left:var(--ax,24px);width:14px;height:14px;background:var(--white);border:var(--outline);transform:translateX(-50%) rotate(45deg)}
+#termPop.below::before{top:-9px;border-right:0;border-bottom:0}
+#termPop.above::before{bottom:-9px;border-left:0;border-top:0}
+@media (prefers-reduced-motion:no-preference){#termPop{animation:popin .18s cubic-bezier(.3,1.6,.6,1)}}
+@keyframes popin{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 
 /* ============ Logo dial ============ */
-.dial{width:100%;max-width:150px;aspect-ratio:1;display:block;margin:auto}
+.dial{display:block;aspect-ratio:1}
 .dial .needle{transform-box:view-box;transform-origin:50px 50px}
 .dial.swing .needle{transition:transform 1.1s cubic-bezier(.25,1.7,.45,1)}
 @media (prefers-reduced-motion:reduce){.dial.swing .needle{transition:none}}
 
 /* ============ Guess controls ============ */
-.guess{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.bignum{font:400 clamp(72px,22vw,104px)/.9 var(--shout);font-variant-numeric:tabular-nums}
-.bignum small{font-size:.45em}
-.numlab{display:flex;flex-direction:column;gap:6px;font:600 16px var(--talk);text-align:right}
-input[type=number]{width:112px;min-height:52px;font:700 22px var(--talk);padding:8px 10px;border:var(--outline);border-radius:16px;background:var(--white);color:var(--ink);text-align:center}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px;background:transparent;margin:0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:16px;border:var(--outline);border-radius:999px;background:linear-gradient(90deg,var(--violet) 0 var(--p,50%),var(--white) var(--p,50%) 100%)}
-input[type=range]::-moz-range-track{height:10px;border:var(--outline);border-radius:999px;background:var(--white)}
-input[type=range]::-moz-range-progress{height:10px;background:var(--violet);border-radius:999px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;margin-top:-14px;border-radius:50%;background:var(--white);border:var(--outline);box-shadow:0 4px 0 var(--ink)}
-input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--white);border:var(--outline);box-shadow:0 4px 0 var(--ink)}
-.scale{display:flex;justify-content:space-between;font:400 15px var(--mono);color:var(--muted);margin-top:-4px}
+.guessrow{display:flex;align-items:center;gap:12px}
+.slidewrap{flex:1;min-width:0}
+.glabel{font:800 16px/1.2 var(--talk);margin-bottom:-6px}
+.numwrap{display:flex;align-items:baseline;gap:2px}
+.numwrap span{font:400 calc(clamp(22px,calc(var(--u)*3.6),32px)*var(--k))/1 var(--shout)}
+input.bignum{width:3.1ch;font:400 calc(clamp(30px,calc(var(--u)*5.2),48px)*var(--k))/1.15 var(--shout);padding:0 4px;min-height:48px;border:var(--outline);border-radius:16px;background:var(--white);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield;box-shadow:0 4px 0 var(--ink)}
+input.bignum::-webkit-outer-spin-button,input.bignum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px;background:transparent;margin:0;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border:var(--outline);border-radius:999px;background:linear-gradient(90deg,var(--violet) 0 var(--p,50%),var(--white) var(--p,50%) 100%)}
+input[type=range]::-moz-range-track{height:8px;border:var(--outline);border-radius:999px;background:var(--white)}
+input[type=range]::-moz-range-progress{height:8px;background:var(--violet);border-radius:999px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:var(--white);border:var(--outline);box-shadow:0 3px 0 var(--ink)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--white);border:var(--outline);box-shadow:0 3px 0 var(--ink)}
+.scale{display:flex;justify-content:space-between;font:400 var(--lab) var(--mono);color:var(--muted);margin-top:-8px}
 
-fieldset.sure{border:var(--outline);border-radius:24px;background:var(--white);padding:14px 14px 16px;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;box-shadow:0 4px 0 var(--ink)}
-.sure legend{float:left;grid-column:1/-1;font:800 19px var(--talk);padding:0;margin-bottom:2px}
+fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sure legend{float:left;grid-column:1/-1;font:800 16px/1.2 var(--talk);padding:0;margin-bottom:5px}
 .sure input{position:absolute;opacity:0;width:1px;height:1px}
-.sure label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px 8px;border:var(--outline);border-radius:18px;font:700 17px/1.15 var(--talk);background:var(--white);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.sure label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:4px 6px;border:var(--outline);border-radius:16px;font:700 16px/1.1 var(--talk);background:var(--white);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .sure input:checked+label{background:var(--sky);box-shadow:var(--jelly),0 3px 0 var(--ink)}
 .sure input:checked+label::before{content:"✓\00a0"}
 .sure input:focus-visible+label{outline:3px solid var(--ink);outline-offset:3px}
-.hint{font:600 17px var(--talk);color:var(--muted);text-align:center}
+@media (max-height:760px){.hint{display:none}}
+.hint{font:600 16px var(--talk);color:var(--muted);text-align:center}
 
-.classbox{display:flex;flex-direction:column;gap:6px;font:700 18px var(--talk)}
-.classbox textarea{font:400 18px var(--mono);min-height:56px;border:var(--outline);border-radius:16px;padding:10px 12px;resize:vertical;background:var(--white);color:var(--ink)}
-.classbox span{font:400 16px var(--talk);color:var(--muted)}
+.classrow{display:flex;align-items:center;gap:10px;font:800 16px/1.2 var(--talk)}
+.classrow input{flex:1;min-width:0;min-height:48px;font:400 16px var(--mono);border:var(--outline);border-radius:14px;padding:6px 12px;background:var(--white);color:var(--ink)}
 
-/* ============ Reveal ============ */
-.result-head{display:flex;justify-content:space-between;align-items:flex-start;gap:4px 12px;flex-wrap:wrap}
-.result-head .shout{font-size:clamp(30px,8.5vw,40px)}
-.plus{font:400 clamp(30px,8.5vw,40px)/1 var(--shout);white-space:nowrap}
-.realrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
-.realnum{font:400 clamp(64px,19vw,88px)/.9 var(--shout);font-variant-numeric:tabular-nums}
+/* ============ Reveal: result ============ */
+.result-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.result-head h2{min-width:0}
+.result-head .shout{font-size:min(7vw,calc(clamp(22px,calc(var(--u)*4),34px)*var(--k)))}
+.plus{font:400 min(7vw,calc(clamp(22px,calc(var(--u)*4),34px)*var(--k)))/1 var(--shout);white-space:nowrap}
+.tier{font:600 var(--lab)/1.3 var(--mono);text-transform:uppercase;letter-spacing:.03em}
+.meter{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.meter i{height:9px;border:2px solid var(--ink);border-radius:999px;background:transparent}
+.meter i.on{background:var(--ink)}
+
+.figure{flex:1 1 0;min-height:0}
+.realrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.realnum{font:400 min(14vw,calc(clamp(38px,calc(var(--u)*6.6),68px)*var(--k)))/.9 var(--shout);font-variant-numeric:tabular-nums}
 .realnum small{font-size:.45em}
-.realrow .dial{width:110px}
-
-.plot{position:relative;margin:34px 6px 6px}
+.realrow .dial{width:calc(clamp(44px,calc(var(--u)*9),84px)*var(--k))}
+.plot{position:relative;flex:1 1 0;min-height:36px;margin:6px 6px 0}
 .plot .base{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink)}
 .plot .gap{position:absolute;bottom:-5px;height:13px;background:var(--coral);opacity:.55;border-radius:6px}
-.plot .d{position:absolute;z-index:4;width:16px;height:16px;border-radius:50%;background:var(--dot);border:2px solid var(--white);transform:translateX(-50%)}
-.plot .you{position:absolute;bottom:-11px;width:26px;height:26px;border-radius:50%;background:var(--violet);border:var(--outline);transform:translateX(-50%);z-index:3}
-.plot .real{position:absolute;bottom:0;width:20px;border:var(--outline);border-radius:8px 8px 3px 3px;background:var(--lime);transform:translateX(-50%);transform-origin:bottom;z-index:2;box-shadow:var(--jelly)}
-.plot .flag{position:absolute;top:-30px;transform:translateX(-50%);font:800 16px var(--talk);white-space:nowrap;background:var(--white);border:2px solid var(--ink);border-radius:8px;padding:0 6px}
-.axis{display:flex;justify-content:space-between;font:400 15px var(--mono);margin:16px 6px 0}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:600 16px var(--talk)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}
+.plot .d{position:absolute;z-index:4;width:13px;height:13px;border-radius:50%;background:var(--dot);border:2px solid var(--white);transform:translateX(-50%)}
+.plot .you{position:absolute;bottom:-10px;width:22px;height:22px;border-radius:50%;background:var(--violet);border:var(--outline);transform:translateX(-50%);z-index:5}
+.plot .real{position:absolute;bottom:0;top:4px;width:16px;border:var(--outline);border-radius:8px 8px 3px 3px;background:var(--lime);transform:translateX(-50%);transform-origin:bottom;z-index:2;box-shadow:var(--jelly)}
+.axisrow{display:flex;justify-content:space-between;margin:8px 0 -4px;font:400 var(--lab) var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font:600 var(--lab) var(--talk)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--ink)}
 .legend i.y{background:var(--violet)} .legend i.c{background:var(--dot)} .legend i.r{background:var(--lime);border-radius:4px}
-.classnote{font:400 16px var(--talk);color:var(--muted)}
+.offby{font-weight:700}
 @media (prefers-reduced-motion:no-preference){
   .plot .d{animation:rain .55s cubic-bezier(.3,1.5,.6,1) both}
   .plot .real{animation:grow .6s cubic-bezier(.3,1.6,.6,1) both}
-  .plot .flag{animation:pop .3s ease-out both}
 }
 @keyframes rain{from{transform:translate(-50%,-140px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes grow{from{transform:translateX(-50%) scaleY(0)}to{transform:translateX(-50%) scaleY(1)}}
-@keyframes pop{from{opacity:0}to{opacity:1}}
 
-.note{display:flex;flex-direction:column;gap:10px}
-.note .belief{border-top:2px dashed var(--ink);padding-top:10px}
-.caveat{background:var(--white);border:var(--outline);border-left-width:12px;border-radius:20px;padding:14px 16px}
+/* ============ Reveal: the story ============ */
+.note{display:flex;flex-direction:column;gap:calc(var(--g)*.8)}
+.note .belief{border-top:2px dashed var(--ink);padding-top:calc(var(--g)*.8)}
+.caveat{background:var(--white);border:var(--outline);border-left-width:10px;border-radius:18px;padding:calc(var(--pad)*.7) var(--pad);flex-shrink:0}
 .caveat strong{display:block}
 
-/* ============ End screen ============ */
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.stat{background:var(--white);border:var(--outline);border-radius:24px;box-shadow:0 4px 0 var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
-.stat b{font:400 28px/1.05 var(--shout)}
-.stat .src{font:400 16px/1.4 var(--talk)}
-.badge{display:inline-flex;align-items:center;gap:8px;border:var(--outline);border-radius:999px;padding:8px 16px;font:700 17px var(--talk);background:var(--white)}
-.badge.got{background:var(--sky)}
+/* ============ End sequence ============ */
+.endtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dots{display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:transparent}
+.dots i.on{background:var(--ink)}
+.bignum2{font:400 min(18vw,calc(clamp(44px,calc(var(--u)*9),84px)*var(--k)))/.9 var(--shout);font-variant-numeric:tabular-nums}
+
+/* Character card */
+.ccard{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(var(--g)*.7);text-align:center}
+.ccard .art{min-height:0;display:flex;justify-content:center;align-items:center}
+.ccard .art svg{height:100%;max-height:200px;width:auto;max-width:100%}
+.ccard .who{display:flex;flex-direction:column;gap:4px;align-items:center}
+.ccard .cname{font:400 calc(clamp(26px,calc(var(--u)*4.4),36px)*var(--k))/1 var(--shout)}
+.ccard .cmeta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font:600 var(--lab) var(--mono)}
+.ccard .cmeta span{border:2px solid currentColor;border-radius:999px;padding:2px 10px}
+.ccard .ctag{font:400 var(--lab)/1.3 var(--mono);border-top:2px dashed currentColor;padding-top:6px;width:100%}
+
+/* Stats revealed one by one */
+.reveal-list{display:flex;flex-direction:column;gap:var(--g)}
+.rstat{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--white);border:var(--outline);border-radius:20px;box-shadow:0 4px 0 var(--ink);padding:calc(var(--pad)*.65) var(--pad)}
+.rstat .k{font:600 16px/1.25 var(--talk)}
+.rstat .k small{display:block;font:400 var(--lab)/1.3 var(--mono);color:var(--muted)}
+.rstat b{font:400 calc(clamp(22px,calc(var(--u)*3.6),30px)*var(--k))/1 var(--shout);white-space:nowrap;text-align:right}
+.rstat.wait{visibility:hidden}
+.badge{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;border:var(--outline);border-radius:999px;padding:6px 14px;font:700 16px var(--talk);background:var(--white)}
+.badge.got{background:var(--lime)}
 .badge.got::before{content:"★"}
 
-/* ============ Sources ============ */
-.tablewrap{overflow-x:auto;border:var(--outline);border-radius:20px;background:var(--white)}
+/* Tech work */
+.jobs{display:flex;flex-wrap:wrap;gap:6px}
+.jobs span{border:var(--outline);border-radius:999px;padding:2px 10px;font:700 16px/1.2 var(--talk);background:var(--white)}
+.jobs span:nth-child(3n+1){background:var(--lime)}
+.jobs span:nth-child(3n+2){background:var(--violet);color:var(--white)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
+.vs div{border:var(--outline);border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:var(--white)}
+.vs b{font:400 calc(clamp(28px,calc(var(--u)*4.6),40px)*var(--k))/1 var(--shout)}
+.vs span{font:600 16px/1.25 var(--talk)}
+
+/* Organisation cards (links) */
+.orgs{display:flex;flex-direction:column;gap:var(--g)}
+.org{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;min-height:48px;background:var(--white);border:var(--outline);border-radius:20px;box-shadow:0 4px 0 var(--ink);
+  padding:calc(var(--pad)*.6) var(--pad);text-decoration:none;color:var(--ink)}
+.org b{font:800 17px/1.2 var(--talk)}
+.org p{grid-column:1/2;font-size:16px;line-height:1.35}
+.org .for{grid-column:1/2;font:600 var(--lab)/1.2 var(--mono)}
+.org .for.m{color:var(--violet-text)} .org .for.a{color:var(--lime-text)}
+.org .go{grid-row:1/4;grid-column:2;font:400 24px/1 var(--shout)}
+
+/* Closing */
+.slogan{font:400 min(14vw,calc(clamp(40px,calc(var(--u)*8),72px)*var(--k)))/.95 var(--shout);text-wrap:balance}
+
+/* ============ Sources: a reference page, the only place that scrolls ============ */
+#sourcesView{position:fixed;inset:0;z-index:40;background:var(--cloud);overflow-y:auto;overscroll-behavior:contain}
+#sourcesView .inner{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+#sourcesView .bar{position:sticky;top:0;z-index:2;background:var(--cloud);padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sourcesView .tile{gap:10px}
+.tablewrap{overflow-x:auto;border:var(--outline);border-radius:18px;background:var(--white)}
 table{border-collapse:collapse;width:100%;font:400 16px var(--talk)}
-th,td{text-align:left;padding:10px 12px;border-bottom:2px solid #D7DAE6;vertical-align:top}
+th,td{text-align:left;padding:9px 12px;border-bottom:2px solid #D7DAE6;vertical-align:top}
 tr:last-child td{border-bottom:0}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.c{font-family:var(--mono);white-space:nowrap}
-ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
-.scoretab td{font-family:var(--talk)}
+.tag{display:inline-block;font:400 var(--lab)/1.2 var(--mono);border:2px solid var(--ink);border-radius:999px;padding:5px 12px;background:var(--white)}
 
 /* ============ Feedback FX ============ */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .conf{position:absolute;width:12px;height:16px;border:2px solid var(--ink);border-radius:3px;will-change:transform}
 .spark{position:absolute;font:400 26px/1 var(--shout);color:var(--ink);will-change:transform}
-.xpfly{position:fixed;z-index:60;font:400 30px/1 var(--shout);color:var(--ink);background:var(--lime);border:var(--outline);border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 var(--ink);pointer-events:none;white-space:nowrap}
-.toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;background:var(--lime);border:var(--outline);border-radius:24px;box-shadow:var(--hard),var(--jelly);padding:12px 24px;font:400 28px/1.1 var(--shout);white-space:nowrap}
-.tier{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--mono);text-transform:uppercase;letter-spacing:.04em}
-.meter{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:2px}
-.meter i{height:10px;border:2px solid var(--ink);border-radius:999px;background:transparent}
-.meter i.on{background:var(--ink)}
-.foot{font:400 15px/1.45 var(--talk);color:var(--muted);text-align:center}
+.xpfly{position:fixed;z-index:60;font:400 26px/1 var(--shout);color:var(--ink);background:var(--lime);border:var(--outline);border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 var(--ink);pointer-events:none;white-space:nowrap}
+.toast{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;background:var(--lime);border:var(--outline);border-radius:22px;box-shadow:var(--hard),var(--jelly);padding:10px 20px;font:400 22px/1.1 var(--shout);width:max-content;max-width:calc(100vw - 24px);text-align:center}
 
-@media (max-width:380px){
-  .bento,.bubbles,.stats{grid-template-columns:1fr}
-  .sure label{font-size:16px}
+@media (max-width:370px){
+  .sure label{font-size:16px;padding:2px}
+  .chip.matura,.chip.appr{min-width:9.5em}
+  .xptxt{display:none}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <span class="tag">Prototype v0.2 · Checked fact bank</span>
-    <div class="row" style="gap:4px">
-      <button class="linkbtn" id="sndBtn" type="button" aria-pressed="true">Sound: on</button>
-      <button class="linkbtn" id="srcBtn" type="button">Sources &amp; AI disclosure</button>
-    </div>
-  </div>
-
-  <div class="hud" id="hud" aria-label="Your level and XP">
-    <span class="lv" id="lv">LV 1</span>
+<div class="app">
+  <header class="hud" id="hud">
+    <span class="lv" id="lv" aria-label="Level 1">LV 1</span>
     <div class="xpbar" aria-hidden="true"><i id="xpfill" class="zero"></i></div>
     <span class="xptxt" id="xptxt">0 XP</span>
-  </div>
+    <button class="iconbtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound"></button>
+    <button class="iconbtn" id="srcBtn" type="button" aria-label="Sources and AI disclosure">Sources</button>
+  </header>
   <ol class="rail" id="rail" hidden aria-label="Stages"><li>School</li><li>Studies</li><li>Workforce</li></ol>
-
-  <main id="screen" class="screen" aria-live="polite"></main>
-  <section id="sourcesView" class="screen" hidden></section>
-
-  <div id="fx" aria-hidden="true"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <p class="foot">Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
+  <main id="screen" aria-live="polite"></main>
 </div>
+<section id="sourcesView" hidden aria-label="Sources and AI disclosure"></section>
+<div id="termPop" role="tooltip" hidden></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 /* =====================================================================
@@ -359,15 +443,76 @@ const STAGE_INTRO=[
 
 /* Glossary: shown as a speech bubble the first time a term appears */
 const TERMS={
+ // Onboarding bubbles
  matura:{t:"Matura?",cls:"t-matura",d:"The exam at the end of upper secondary school (Gymnasium). It gets you into university."},
  appr:{t:"Apprenticeship?",cls:"t-appr",d:"You learn a job at a company and go to vocational school part of the week. You get paid."},
  ict:{t:"ICT?",d:"Information and communication technology: jobs with computers, software and networks."},
- pam:{t:"PAM?",cls:"t-matura",d:"Physics and Applications of Mathematics: one of the core subjects you can pick for the Academic Matura."},
- bm:{t:"Vocational Matura?",cls:"t-appr",d:"The Berufsmaturität (BM): an extra qualification next to an apprenticeship. It opens the way to universities of applied sciences. BM1 is taken during the apprenticeship, BM2 after it."},
- uas:{t:"University of applied sciences?",d:"A Fachhochschule: a university that focuses on practical, job-related study. Many students arrive with a Vocational Matura."},
- occ:{t:"ICT occupation?",d:"People whose job is ICT (developers, IT support…), in any kind of company."},
- sector:{t:"ICT sector?",d:"Everyone who works for an ICT company, whatever their job: also sales, HR or finance."},
- pp:{t:"Percentage points?",d:"The plain gap between two percentages: 40% to 45% is +5 percentage points."}
+ // Tappable keywords (definitions from the team fact bank, "Key definitions")
+ pam:{t:"PAM",re:/\bPAM\b/,d:"Physics and Applications of Mathematics: a core subject you can choose for the Academic Matura."},
+ bm:{t:"Vocational Matura",re:/Vocational Matura/,d:"The Berufsmaturität (BM), taken with an apprenticeship. Here with a technical focus. BM1 is taken during the apprenticeship, BM2 after it."},
+ uas:{t:"University of applied sciences",re:/universities of applied sciences/i,d:"A Fachhochschule (FH), such as HSLU: practical, job-related study. Counted separately from universities."},
+ uni:{t:"University",re:/universities(?! of applied)/i,d:"A Universität or ETH. Universities of applied sciences (Fachhochschulen, such as HSLU) are counted separately."},
+ occ:{t:"ICT occupation",re:/ICT occupations?/,d:"People doing ICT work (developers, IT support…), wherever they are employed."},
+ sector:{t:"ICT sector",re:/ICT sector/,d:"Everyone employed at an ICT company, including non-technical staff such as sales, HR or finance."},
+ demo:{t:"Like this!",d:"Words with a dotted line and a ? have a short explanation. Tap them (or hover on a laptop)."},
+ pp:{t:"Percentage points",re:/percentage points/,d:"The difference between two percentages: 20% to 23% is +3 percentage points."}
+};
+const TERM_KEYS=["pam","bm","uas","uni","occ","sector","pp"];
+
+/* =====================================================================
+   END SEQUENCE CONTENT: only checked facts from the team fact bank
+   ("Facts for the end screen" and fact bank rows), plus organisations
+   from "Sources for the end screen". Do not add facts that are not there.
+   ===================================================================== */
+const CORE_MESSAGE="Tech has a place for her.";
+const GAME_URL="https://bibidibabidou.github.io/Prompt-Project/";
+const END_FACTS={
+ E1:{text:"On the way from the Academic Matura to an ICT bachelor, the share of women drops by 7.4 to 11.5 percentage points in every period the report looked at. It's the biggest drop on the whole university route.",src:"Section 6.1, pp. 12–13"},
+ E2:{text:"At the pace of the last twelve years, roughly 0.3 percentage points a year, ICT jobs would not reach one fifth women before the 2040s.",src:"Section 6.2, pp. 13–14"},
+ E3:{text:"The share of women in the ICT sector has hardly moved: 23.9% in 2011, 24.0% in 2023.",src:"Section 4.1, pp. 9–10"},
+ MEDINF:{a:61.9,b:16.4,src:"Appendix A.1, Table 2, p. 18 (2025/26)"},
+ OCC:{text:"Women in ICT occupations: 13.8% (2024), up from 8.8% (1990).",src:"Section 3.1, Fig. 8, p. 8"},
+ MGMT:{text:"Women in top management across the tech industry: 17% (2025).",src:"Section 7.2, pp. 15–16"},
+ EU:{text:"Women in tech roles in Europe: 19% (2025). External source (McKinsey) cited by the report; Europe, not Switzerland.",src:"Section 1, p. 3"}
+};
+// Tech job examples: no figures; from the Women in Digital Switzerland description in our content
+const JOBS=["Developer","Data analyst","UX designer","IT support","Cybersecurity","Product manager"];
+const ORGS=[
+ {id:"g4m",name:"Girls4MINT",for:"Ages 13–17 · Apprenticeship ideas",cls:"a",show:true,
+  d:"Tech and MINT workshops for girls, including ideas for apprenticeships.",url:"https://www.faszinationtechnik.ch/girlsformint/"},
+ {id:"csnow",name:"CSNOW (ETH)",for:"Matura · University",cls:"m",show:true,
+  d:"Network of women in computer science: mentoring, career panels, workshops.",url:"https://csnow.inf.ethz.ch"},
+ {id:"techface",name:"TechFace",for:"Any path · Role models",cls:"",show:true,
+  d:"Meet women in tech: events, #wetechtogether and the Tech Inspired podcast.",url:"https://techface.ch/de/"},
+ {id:"wit",name:"Women in IT, Safe Space on Campus",for:"Students at HSLU",cls:"",show:false,
+  d:"HSLU student group: networking lunches, workshops and the annual Women's Event.",url:"https://safespacecampus.ch/women-in-it/"},
+ {id:"wids",name:"Women in Digital Switzerland (WIDS)",for:"Students and professionals",cls:"",show:false,
+  d:"Network showing tech careers beyond coding: UX, data, product management, digital strategy.",url:"https://www.womenindigitalswitzerland.com"},
+ {id:"wits",name:"Women in Tech Switzerland (WITS)",for:"Students and professionals",cls:"",show:false,
+  d:"Events, mentorship circles and role models in Swiss tech.",url:"https://www.womenintechswitzerland.com"},
+ {id:"pc",name:"Powercoders · Women Connect",for:"Adult women",cls:"",show:false,
+  d:"Workshops that help adult women move into digital careers.",url:"https://powercoders.org/programs/womenconnect/"}
+];
+
+/* =====================================================================
+   CHARACTERS: from how the player played.
+   bias  = average (guess − real): "close" within ±BIAS_CLOSE pp, else over / under.
+   steady = honest calls ≥ HONEST_MIN of 12 ("Very sure" and close, or "Not sure" and far off).
+   ===================================================================== */
+const CHAR_RULES={BIAS_CLOSE:5,HONEST_MIN:6};
+const CHARACTERS={
+ "close-steady":{name:"The Reality Reader",bg:"#C6F432",ink:"#121212",angle:110,shape:"stars",
+   d:"You read the numbers almost exactly as they are, and you knew when you knew. Your gut and the data are good friends."},
+ "close-bold":{name:"The Natural",bg:"#FFFFFF",ink:"#121212",angle:150,shape:"rings",
+   d:"Your guesses landed close to reality, even when your confidence didn't match. Your instincts are good: trust them a little more."},
+ "over-steady":{name:"The Optimist",bg:"#6C4BFF",ink:"#FFFFFF",angle:200,shape:"rays",
+   d:"You pictured tech as more balanced than it is today, and you were honest about your doubts. That picture is the goal; now you know how far there is to go."},
+ "over-bold":{name:"The Visionary",bg:"#6C4BFF",ink:"#FFFFFF",angle:240,shape:"tiles",
+   d:"You imagined more women in tech than there are today, and you said it with conviction. Keep that vision: it's exactly what's still being built."},
+ "under-steady":{name:"The Detective",bg:"#FFFFFF",ink:"#121212",angle:60,shape:"lens",
+   d:"You expected fewer women in tech than the data shows, and you weighed every guess carefully. Good news: reality is a bit better than you thought."},
+ "under-bold":{name:"The Plot Twister",bg:"#FF8A5B",ink:"#121212",angle:20,shape:"zigzag",
+   d:"You expected tech to be even more male-dominated than it is, and you went for it. Reality surprised you, in a good way."}
 };
 
 /* =====================================================================
@@ -474,16 +619,42 @@ const FX={
 
 /* ============ Helpers ============ */
 const $=s=>document.querySelector(s);
+const root=document.documentElement;
 const screen=$("#screen"), rail=$("#rail"), srcView=$("#sourcesView");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shout=s=>esc(s).replace(/\S*[äöüéèàÄÖÜÉÈÀ]\S*/g,m=>`<span class="acc">${m}</span>`); // for Bagel Fat One text
 const fmt=n=>(Math.round(n*10)/10).toLocaleString("en",{minimumFractionDigits:n%1?1:0,maximumFractionDigits:1})+"%";
 const pp=n=>(Math.round(n*10)/10).toLocaleString("en",{maximumFractionDigits:1});
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-let i=0, results=[], lastStage=-1, xp=0, classMode=false, seen=new Set();
+let i=0, results=[], lastStage=-1, xp=0, classMode=false, timers=[];
 
-function focusFirst(root=screen){const h=root.querySelector("h1,h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true});}window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});}
+function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
+function show(html){
+  timers.forEach(clearTimeout);timers=[];closeTerm();
+  screen.innerHTML=html;screen.scrollTop=0;fit();
+}
+/* No scrolling: if a screen is taller than the phone, shrink headlines, big numbers and spacing
+   (never reading text) down to 70%. Only if it still does not fit, the middle may scroll. */
+function overflows(){
+  if(screen.scrollHeight>screen.clientHeight+1) return true;
+  return [...screen.querySelectorAll(".tile,.ccard")].some(t=>{
+    if(t.scrollHeight>t.clientHeight+1) return true;
+    const last=t.lastElementChild; if(!last) return false;
+    const pb=parseFloat(getComputedStyle(t).paddingBottom)||0;
+    return last.getBoundingClientRect().bottom>t.getBoundingClientRect().bottom-pb+1;
+  });
+}
+function fit(){
+  let k=1; root.style.setProperty("--k",k); screen.classList.remove("spill");
+  while(k>0.7&&overflows()){k=Math.round((k-0.03)*100)/100;root.style.setProperty("--k",k);}
+  if(overflows()) screen.classList.add("spill");
+  fitDots();
+}
+let fitT; addEventListener("resize",()=>{closeTerm();clearTimeout(fitT);fitT=setTimeout(fit,80);});
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+function focusFirst(scope=screen){const h=scope.querySelector("h1,h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
 function setRail(stage){
   rail.hidden=stage<0;
   [...rail.children].forEach((d,k)=>{d.className=k===stage?"on":k<stage?"done":"";d.removeAttribute("aria-current");if(k===stage)d.setAttribute("aria-current","step");});
@@ -491,19 +662,14 @@ function setRail(stage){
 function level(x){return Math.floor(x/SCORING.XP_PER_LEVEL)+1;}
 function setHud(){
   $("#lv").textContent="LV "+level(xp);
+  $("#lv").setAttribute("aria-label",`Level ${level(xp)}, ${xp} XP`);
   const into=xp%SCORING.XP_PER_LEVEL, f=$("#xpfill");
   f.style.width=(into/SCORING.XP_PER_LEVEL*100)+"%";
   f.classList.toggle("zero",into===0);
   if(!reduced()) f.style.transition="width .6s cubic-bezier(.3,1.4,.6,1)";
   $("#xptxt").textContent=xp+" XP";
-  $("#hud").setAttribute("aria-label",`Level ${level(xp)}, ${xp} XP`);
 }
-function bubble(key,extra=""){const t=TERMS[key];return `<div class="bubble ${extra}"><b class="${t.cls||""}">${esc(t.t)}</b><p>${esc(t.d)}</p></div>`;}
-function newBubbles(keys){
-  const fresh=keys.filter(k=>!seen.has(k)); fresh.forEach(k=>seen.add(k));
-  if(!fresh.length) return "";
-  return `<div class="bubbles${fresh.length===1?" one":""}" aria-label="Word help">${fresh.map(k=>bubble(k)).join("")}</div>`;
-}
+function bubble(key){const t=TERMS[key];return `<div class="bubble"><b class="${t.cls||""}">${esc(t.t)}</b><p>${esc(t.d)}</p></div>`;}
 function chip(r){
   if(r.path==="matura") return `<span class="chip matura">Matura</span>`;
   if(r.path==="appr") return `<span class="chip appr">Apprenticeship</span>`;
@@ -520,46 +686,109 @@ function dialSVG(id,pct){
     <circle cx="50" cy="50" r="8" fill="#121212"/></svg>`;
 }
 
-/* ============ Start ============ */
+/* ============ Tappable keywords ============
+   Each explained word becomes a real <button>. Tap (phone) or hover / keyboard focus (laptop)
+   opens a speech-bubble popover with the definition. Never shifts the layout. */
+function markTerms(text){
+  let html=esc(text);
+  TERM_KEYS.forEach(k=>{
+    const t=TERMS[k]; let done=false;
+    html=html.replace(new RegExp(t.re.source,t.re.flags.replace("g","")),m=>{
+      if(done) return m; done=true;
+      return `<button type="button" class="term" data-term="${k}" aria-expanded="false">${m}<span class="qm" aria-hidden="true">?</span></button>`;
+    });
+  });
+  return html;
+}
+const pop=$("#termPop"); let popBtn=null, pinned=false;
+const canHover=()=>matchMedia("(hover:hover) and (pointer:fine)").matches;
+function openTerm(btn,pin){
+  if(popBtn&&popBtn!==btn) closeTerm();
+  const t=TERMS[btn.dataset.term];
+  pop.innerHTML=`<b>${esc(t.t)}</b>${esc(t.d)}`;
+  pop.hidden=false; popBtn=btn; pinned=!!pin;
+  btn.setAttribute("aria-expanded","true"); btn.setAttribute("aria-describedby","termPop");
+  placeTerm();
+}
+function placeTerm(){
+  if(!popBtn) return;
+  const r=popBtn.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight, M=12;
+  const below=r.bottom+12+h<innerHeight-M;
+  const left=Math.min(Math.max(M,r.left+r.width/2-w/2),innerWidth-w-M);
+  pop.style.left=left+"px";
+  pop.style.top=(below?r.bottom+12:r.top-12-h)+"px";
+  pop.className=below?"below":"above";
+  pop.style.setProperty("--ax",Math.min(Math.max(18,r.left+r.width/2-left),w-18)+"px");
+}
+function closeTerm(){
+  if(!popBtn) return;
+  popBtn.setAttribute("aria-expanded","false"); popBtn.removeAttribute("aria-describedby");
+  popBtn=null; pinned=false; pop.hidden=true;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".term");
+  if(b){ e.preventDefault(); if(popBtn===b){ if(pinned) closeTerm(); else pinned=true; } else openTerm(b,true); Sound.play("select"); return; }
+});
+document.addEventListener("pointerdown",e=>{ if(popBtn&&!e.target.closest(".term")&&!e.target.closest("#termPop")) closeTerm(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&popBtn){const b=popBtn;closeTerm();b.focus();} });
+document.addEventListener("mouseover",e=>{ const b=e.target.closest(".term"); if(b&&canHover()&&popBtn!==b) openTerm(b,false); });
+document.addEventListener("mouseout",e=>{ const b=e.target.closest(".term"); if(b&&b===popBtn&&!pinned&&!b.contains(e.relatedTarget)) closeTerm(); });
+document.addEventListener("focusin",e=>{ const b=e.target.closest&&e.target.closest(".term"); if(b&&b.matches(":focus-visible")&&popBtn!==b) openTerm(b,false); });
+document.addEventListener("focusout",e=>{ const b=e.target.closest&&e.target.closest(".term"); if(b&&b===popBtn&&!pinned) closeTerm(); });
+
+/* ============ 1. Title page ============ */
 function start(){
-  i=0;results=[];lastStage=-1;xp=0;classMode=false;seen=new Set(["matura","appr","ict"]);
+  i=0;results=[];lastStage=-1;xp=0;classMode=false;
   setRail(-1);setHud();
-  screen.innerHTML=`
-   <div class="bento">
-     <div class="tile violet span2">
-       <h1 class="wordmark">${shout("Reality Check")}</h1>
-       <p class="lead-q">How many women are there at each step on the way into Swiss tech?</p>
-       <p class="lead-sub">Guess, say how sure you are, then see the real figure from the Women in Tech Index report.</p>
-     </div>
-     <div class="tile lime" style="justify-content:center">${dialSVG("logoDial",8)}</div>
-     <div class="tile" style="justify-content:center"><p class="h-tile">${shout("How good are your guesses?")}</p></div>
+  show(`
+   <div class="tile violet">
+     <h1 class="wordmark">${shout("Reality Check")}</h1>
+     <p class="lead-q">How many women are there at each step on the way into Swiss tech?</p>
+     <p>Guess, say how sure you are, then see the real figure from the Women in Tech Index report.</p>
    </div>
-   <button class="btn" id="go" type="button">${shout("Start")}</button>`;
-  $("#go").onclick=onboarding;
+   <div class="titlerow">
+     <div class="tile lime">${dialSVG("logoDial",8)}</div>
+     <div class="tile"><p class="h-tile">${shout("How good are your guesses?")}</p></div>
+   </div>
+   <div class="actions">
+     <button class="btn" id="go" type="button">${shout("Start")}</button>
+     <p class="foot">Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
+   </div>`);
+  $("#go").onclick=words;
   focusFirst();
 }
 
-/* ============ Onboarding ============ */
-function onboarding(){
+/* ============ 2. Onboarding: words ============ */
+function words(){
   setRail(-1);
-  screen.innerHTML=`
-   <h1 class="sr-only">How to play Reality Check</h1>
-   <div class="bubbles" aria-label="Words you will meet">
-     ${bubble("matura")}${bubble("appr")}${bubble("ict","full")}
-   </div>
+  show(`
+   <h1 class="h-tile">${shout("Words you'll meet")}</h1>
+   <div class="bubbles">${bubble("matura")}${bubble("appr")}${bubble("ict")}</div>
+   <p class="muted">Other words get a <button type="button" class="term" data-term="demo" aria-expanded="false">dotted line<span class="qm" aria-hidden="true">?</span></button>: tap them to see what they mean.</p>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Next")}</button></div>`);
+  $("#go").onclick=howTo;
+  focusFirst();
+}
+
+/* ============ 3. Onboarding: how it works ============ */
+function howTo(){
+  setRail(-1);
+  show(`
    <div class="tile">
-     <h2 class="h-tile">${shout("How it works")}</h2>
+     <h1 class="h-tile">${shout("How it works")}</h1>
      <p class="eyebrow muted">${ROUNDS.length} rounds · about 10 minutes</p>
-     <ol class="plain" style="padding-left:24px">
+     <ol class="plain">
        <li>Read the question.</li>
        <li>Set your guess between 0 and 100%.</li>
        <li>Say how sure you are: Not sure, Kinda or Very sure.</li>
        <li>Lock it in and see how close you were.</li>
      </ol>
-     <p><b>Honest beats lucky.</b> "Close" means within ${SCORING.CLOSE_WITHIN} percentage points. Being very sure and close earns the most XP. Being very sure and far off earns nothing. Saying "Not sure" still earns XP.</p>
+     <p><b>Honest beats lucky.</b> "Close" means within ${SCORING.CLOSE_WITHIN} ${markTerms("percentage points")}. Very sure and close earns the most XP. Very sure and far off earns nothing. "Not sure" still earns XP.</p>
    </div>
-   <button class="btn" id="go" type="button">${shout("Let's play")}</button>
-   <button class="btn second" id="teach" type="button">Teacher: start class mode</button>`;
+   <div class="actions">
+     <button class="btn" id="go" type="button">${shout("Let's play")}</button>
+     <button class="btn second" id="teach" type="button">Teacher: start class mode</button>
+   </div>`);
   $("#go").onclick=next;
   $("#teach").onclick=classIntro;
   focusFirst();
@@ -567,21 +796,22 @@ function onboarding(){
 
 function classIntro(){
   classMode=true;
-  screen.innerHTML=`
+  show(`
    <div class="tile">
-     <p class="eyebrow">For teachers</p>
      <h2 class="h-tile">${shout("Class mode")}</h2>
      <p>Put this screen on the projector. In each round:</p>
-     <ol class="plain" style="padding-left:24px">
+     <ol class="plain">
        <li>Read the question out loud. Students write down a number from 0 to 100.</li>
-       <li>Collect the numbers (show of hands, or call them out) and type them into <b>Class guesses</b>. Numbers only, no names.</li>
+       <li>Type the numbers into <b>Class guesses</b>. Numbers only, no names.</li>
        <li>Agree on one class guess and how sure the class is, then lock it in.</li>
      </ol>
-     <p>Each typed number appears as an anonymous dot next to the real figure. Nothing is saved: the numbers are gone when you close the page.</p>
+     <p>Each number appears as an anonymous dot. Nothing is saved.</p>
    </div>
-   <button class="btn" id="go" type="button">${shout("Start")}</button>
-   <button class="btn second" id="back" type="button">Back</button>`;
-  $("#go").onclick=next;$("#back").onclick=onboarding;
+   <div class="actions">
+     <button class="btn" id="go" type="button">${shout("Start")}</button>
+     <button class="btn second" id="back" type="button">Back</button>
+   </div>`);
+  $("#go").onclick=next;$("#back").onclick=()=>{classMode=false;howTo();};
   focusFirst();
 }
 
@@ -594,13 +824,13 @@ function next(){
 
 function stageCard(s){
   setRail(s);
-  screen.innerHTML=`
+  show(`
    <div class="tile ${s===1?"lime":s===0?"violet":""}">
      <p class="eyebrow">Stage ${s+1} of 3</p>
      <h2 class="h-stage">${shout(STAGES[s])}</h2>
-     <p>${esc(STAGE_INTRO[s])}</p>
+     <p>${markTerms(STAGE_INTRO[s])}</p>
    </div>
-   <button class="btn" id="go" type="button">${shout("Continue")}</button>`;
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Continue")}</button></div>`);
   $("#go").onclick=()=>round(ROUNDS[i]);
   focusFirst();
 }
@@ -609,61 +839,58 @@ function stageCard(s){
 function round(r){
   setRail(r.stage);
   let moved=false, sure=null;
-  screen.innerHTML=`
+  show(`
    <div class="tile">
      <div class="spread">${chip(r)}<span class="code">${r.code}</span></div>
-     <h2 class="q" id="q">${esc(r.q)}</h2>
+     <h2 class="q" id="q">${markTerms(r.q)}</h2>
    </div>
-   ${newBubbles(r.terms)}
-   <div class="guess">
-     <div><div class="bignum" aria-hidden="true"><span id="show">50</span><small>%</small></div><p class="muted" style="font-size:16px">my guess</p></div>
-     <label class="numlab" for="num">Type your guess<input id="num" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" aria-describedby="q"></label>
-   </div>
-   <div>
-     <input id="rng" type="range" min="0" max="100" step="1" value="50" aria-label="Your guess in percent" aria-describedby="q" aria-valuetext="50 percent" style="--p:50%">
-     <div class="scale" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+   <div class="grow"></div>
+   <div class="guessrow">
+     <div class="slidewrap">
+       <p class="glabel" aria-hidden="true">Your guess</p>
+       <input id="rng" type="range" min="0" max="100" step="1" value="50" aria-label="Your guess in percent" aria-describedby="q" aria-valuetext="50 percent" style="--p:50%">
+       <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+     </div>
+     <div class="numwrap"><label for="num" class="sr-only">Type your guess in percent</label><input class="bignum" id="num" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" aria-describedby="q"><span aria-hidden="true">%</span></div>
    </div>
    <fieldset class="sure">
      <legend>How sure are you?</legend>
      ${["not","kinda","very"].map(k=>`<input type="radio" name="sure" id="s-${k}" value="${k}"><label for="s-${k}">${SURE_LABEL[k]}</label>`).join("")}
    </fieldset>
-   ${classMode?`<label class="classbox" for="cls">Class guesses (optional)
-      <span id="clsHelp">Type the numbers your class called out, separated by commas or spaces. No names.</span>
-      <textarea id="cls" rows="2" inputmode="numeric" placeholder="e.g. 20, 35, 50" aria-describedby="clsHelp"></textarea></label>`:""}
-   <p class="hint" id="hint">Move the slider or type a number.</p>
-   <button class="btn" id="lock" type="button" disabled>${shout("Lock it in")}</button>`;
+   ${classMode?`<div class="classrow"><label for="cls">Class guesses</label>
+      <input id="cls" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 20, 35, 50" aria-describedby="clsHelp"><span class="sr-only" id="clsHelp">Type the numbers your class called out, separated by commas or spaces. No names.</span></div>`:""}
+   <div class="actions">
+     <p class="hint" id="hint">Move the slider or type a number.</p>
+     <button class="btn" id="lock" type="button" disabled aria-describedby="hint">${shout("Lock it in")}</button>
+   </div>`);
 
-  const rng=$("#rng"),num=$("#num"),show=$("#show"),lock=$("#lock"),hint=$("#hint");
+  const rng=$("#rng"),num=$("#num"),lock=$("#lock"),hint=$("#hint");
   const update=()=>{
-    const ready=moved&&sure;
-    lock.disabled=!ready;
+    lock.disabled=!(moved&&sure);
     hint.textContent=!moved?"Move the slider or type a number.":!sure?"Now pick how sure you are.":"Ready when you are.";
   };
-  const set=v=>{v=Math.min(100,Math.max(0,Math.round(+v||0)));rng.value=v;rng.style.setProperty("--p",v+"%");rng.setAttribute("aria-valuetext",v+" percent");show.textContent=v;moved=true;update();return v;};
+  const set=v=>{v=Math.min(100,Math.max(0,Math.round(+v||0)));rng.value=v;rng.style.setProperty("--p",v+"%");rng.setAttribute("aria-valuetext",v+" percent");moved=true;update();return v;};
   rng.oninput=()=>{num.value=set(rng.value);};
   num.oninput=()=>{if(num.value!=="")set(num.value);};
   num.onblur=()=>{num.value=rng.value;};
   num.onkeydown=e=>{if(e.key==="Enter"&&!lock.disabled)lock.click();};
   screen.querySelectorAll('input[name=sure]').forEach(el=>el.onchange=()=>{sure=el.value;update();});
-  lock.onclick=()=>{
-    const cls=classMode?parseClass($("#cls").value):[];
-    reveal(r,+rng.value,sure,cls);
-  };
+  lock.onclick=()=>reveal(r,+rng.value,sure,classMode?parseClass($("#cls").value):[]);
   focusFirst();
 }
 function parseClass(s){
   return (s.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(",",".")).filter(x=>x>=0&&x<=100).slice(0,80);
 }
 
-/* ============ Reveal ============ */
+/* ============ Reveal, part 1: the result ============ */
 function outcome(close,sure){
   const T={
-    "close-very":{s:"Called it: close, and you were very sure."},
-    "close-kinda":{s:"Close, and you were “kinda” sure."},
-    "close-not":{s:"You know more than you think: close, even though you weren't sure."},
-    "far-not":{s:"Honest miss: you said you weren't sure. Fair enough."},
-    "far-kinda":{s:"Not close this time, and you were “kinda” sure."},
-    "far-very":{s:"You were very sure, so no XP this time."}
+    "close-very":"Called it: close, and you were very sure.",
+    "close-kinda":"Close, and you were “kinda” sure.",
+    "close-not":"You know more than you think: close, even though you weren't sure.",
+    "far-not":"Honest miss: you said you weren't sure. Fair enough.",
+    "far-kinda":"Not close this time, and you were “kinda” sure.",
+    "far-very":"You were very sure, so no XP this time."
   };
   return T[(close?"close":"far")+"-"+sure];
 }
@@ -671,176 +898,426 @@ function outcome(close,sure){
 function reveal(r,g,sure,cls){
   const e=Math.abs(g-r.answer), signed=g-r.answer, close=e<=SCORING.CLOSE_WITHIN;
   const p=SCORING.points[sure][close?"close":"far"];
-  const o=outcome(close,sure), t=tierOf(e), lvBefore=level(xp);
+  const honesty=outcome(close,sure), t=tierOf(e), ti=TIERS.indexOf(t), lvBefore=level(xp);
   results.push({r,g,e,p,signed,sure,close,cls,tier:t.key});
   xp+=p;
   const dir=e<0.05?"Exactly right!":`Off by ${pp(e)} percentage points: your guess was too ${signed>0?"high":"low"}.`;
 
-  // Class dots: bin to nearest 4%, stack upward
-  const BIN=4, stacks={};
+  // Class dots: bin to nearest 5%, stack upward
+  const BIN=5, stacks={};
   const dots=cls.map(v=>{const b=Math.round(v/BIN)*BIN;const n=stacks[b]=(stacks[b]||0)+1;return {x:Math.min(100,Math.max(0,b)),lvl:n-1};});
-  const maxStack=Math.max(0,...Object.values(stacks));
-  const plotH=Math.max(110,maxStack*17+60);
   const lo=Math.min(g,r.answer), hi=Math.max(g,r.answer);
   const classAvg=cls.length?cls.reduce((a,b)=>a+b,0)/cls.length:null;
 
-  const ppBubble=newBubbles(["pp"]);
-  i++;
-  screen.innerHTML=`
+  show(`
    <div class="tile ${t.tone}" id="resTile">
      <div class="result-head"><h2 class="shout">${shout(t.h)}</h2><span class="plus" id="plus">+${p}</span></div>
-     <div class="meter" role="img" aria-label="Accuracy ${6-TIERS.indexOf(t)} of 6">${TIERS.map((x,k)=>`<i class="${k>=TIERS.indexOf(t)?"on":""}"></i>`).join("")}</div>
+     <div class="meter" role="img" aria-label="Accuracy ${6-ti} of 6">${TIERS.map((x,k)=>`<i class="${k>=ti?"on":""}"></i>`).join("")}</div>
      <p class="tier">${esc(t.say)}</p>
-     <p>${esc(o.s)} <b>+${p} XP</b></p>
+     <p>${esc(honesty)} <b>+${p} XP</b></p>
    </div>
-   <div class="tile">
-     <div class="spread">${chip(r)}<span class="code">${r.code}</span></div>
+   <div class="tile figure">
      <div class="realrow">
-       <div><p class="realnum">${shout(fmt(r.answer).replace("%",""))}<small>%</small></p></div>
+       <p class="realnum"><span class="sr-only">Real figure: </span>${shout(fmt(r.answer).replace("%",""))}<small>%</small></p>
        ${dialSVG("revealDial",g)}
      </div>
-     <div class="plot" role="img" style="height:${plotH}px" aria-label="Number line from 0 to 100 percent. Your guess ${g}%. Real figure ${fmt(r.answer)}.${cls.length?` ${cls.length} class guesses, average ${pp(classAvg)}%.`:""}">
+     <div class="plot" id="plot" role="img" aria-label="Number line from 0 to 100 percent. Your guess ${g}%. Real figure ${fmt(r.answer)}.${cls.length?` ${cls.length} class guesses, average ${pp(classAvg)}%.`:""}">
        <div class="base"></div>
        <div class="gap" style="left:${lo}%;width:${hi-lo}%"></div>
-       ${dots.map((d,k)=>`<div class="d" style="left:${d.x}%;bottom:${12+d.lvl*17}px;animation-delay:${(k*45)}ms"></div>`).join("")}
-       <div class="real" style="left:${r.answer}%;height:${plotH-6}px;animation-delay:${cls.length?Math.min(1400,cls.length*45+200):150}ms"></div>
-       <div class="flag" style="left:clamp(40px,${r.answer}%,calc(100% - 40px))">Real ${fmt(r.answer)}</div>
+       ${dots.map((d,k)=>`<div class="d" data-lvl="${d.lvl}" style="left:${d.x}%;bottom:${10+d.lvl*13}px;animation-delay:${(k*45)}ms"></div>`).join("")}
+       <div class="real" style="left:${r.answer}%;animation-delay:${cls.length?Math.min(1400,cls.length*45+200):150}ms"></div>
        <div class="you" style="left:${g}%"></div>
      </div>
-     <div class="axis" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
-     <div class="legend" aria-hidden="true">
-       <span><i class="y"></i>You: ${g}%</span>
-       ${cls.length?`<span><i class="c"></i>Your class (${cls.length})</span>`:""}
-       <span><i class="r"></i>Real: ${fmt(r.answer)}</span>
-     </div>
-     ${cls.length?`<p class="classnote">Class average: ${pp(classAvg)}%. Each grey dot is one anonymous guess.</p>`
-       :classMode?`<p class="classnote">No class guesses typed in for this round.</p>`:""}
-     <p><b>${esc(dir)}</b></p>
+     <div class="axisrow" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+     <div class="legend" aria-hidden="true"><span><i class="y"></i>You ${g}%</span>${cls.length?`<span><i class="c"></i>Class (${cls.length}) ⌀ ${pp(classAvg)}%</span>`:""}<span><i class="r"></i>Real ${fmt(r.answer)}</span></div>
+     <p class="offby">${markTerms(dir)}</p>
+     <p class="src">Source: ${REPORT}, ${esc(r.source)} (${esc(yr(r))}).</p>
    </div>
-   ${ppBubble}
-   <div class="tile note">
-     <p>${esc(r.explanation)}</p>
-     <p class="belief"><b>Common belief:</b> ${esc(r.misconception)}</p>
-   </div>
-   ${r.caveat?`<div class="caveat"><strong>Read carefully:</strong> ${esc(r.caveat)}</div>`:""}
-   <p class="src">Source: ${REPORT}, ${esc(r.source)} (${esc(yr(r))}).</p>
-   <button class="btn" id="go" type="button">${shout(i<ROUNDS.length?"Next round":"See my results")}</button>`;
-
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Why?")}</button></div>`);
+  i++;
   setHud();
-  // Dial swing: needle starts at the guess, swings to the real figure
   const dial=$("#revealDial"), needle=dial.querySelector(".needle");
-  dial.setAttribute("aria-hidden","true");
   if(reduced()){needle.style.transform=`rotate(${r.answer*3.6}deg)`;}
   else{requestAnimationFrame(()=>requestAnimationFrame(()=>{dial.classList.add("swing");needle.style.transform=`rotate(${r.answer*3.6}deg)`;}));}
-  $("#go").onclick=next;
+  $("#go").onclick=()=>story(r);
   focusFirst();
 
-  // Feedback: animation + sound for this accuracy tier, then XP flies to the bar
   const tile=$("#resTile");
-  setTimeout(()=>{
+  later(()=>{
     Sound.play(t.snd);
     if(t.fx==="confetti"){FX.move(tile,"pop");FX.burst(tile,{n:80,kind:"confetti"});}
     else if(t.fx==="sparkle"){FX.move(tile,"pop");FX.burst(tile,{n:16,kind:"spark"});}
     else FX.move(tile,t.fx);
   },reduced()?0:350);
-  setTimeout(()=>{
+  later(()=>{
     FX.xpFly($("#plus"),p);
-    if(level(xp)>lvBefore) setTimeout(()=>{Sound.play("levelup");FX.toast(`Level up! LV ${level(xp)}`);},reduced()?0:900);
+    if(level(xp)>lvBefore) later(()=>{Sound.play("levelup");FX.toast(`Level up! LV ${level(xp)}`);},reduced()?0:900);
   },reduced()?0:900);
 }
+function fitDots(){
+  const plot=$("#plot"); if(!plot) return;
+  const ds=[...plot.querySelectorAll(".d")]; if(!ds.length) return;
+  const maxLvl=Math.max(...ds.map(d=>+d.dataset.lvl));
+  const room=plot.clientHeight-30, step=Math.max(4,Math.min(13,maxLvl?room/maxLvl:13));
+  ds.forEach(d=>d.style.bottom=(10+d.dataset.lvl*step)+"px");
+}
 
-/* ============ End ============ */
-function end(){
-  setRail(3);[...rail.children].forEach(d=>{d.className="done";d.removeAttribute("aria-current");});
+/* ============ Reveal, part 2: the story behind the number ============ */
+function story(r){
+  const last=i>=ROUNDS.length;
+  show(`
+   <div class="tile note">
+     <div class="spread">${chip(r)}<span class="code">${r.code} · ${fmt(r.answer)}</span></div>
+     <h2 class="h-tile">${shout("Why?")}</h2>
+     <p>${markTerms(r.explanation)}</p>
+     <p class="belief"><b>Common belief:</b> ${markTerms(r.misconception)}</p>
+   </div>
+   ${r.caveat?`<div class="caveat"><strong>Read carefully:</strong> ${markTerms(r.caveat)}</div>`:""}
+   <div class="actions"><button class="btn" id="go" type="button">${shout(last?"See my results":"Next round")}</button></div>`);
+  $("#go").onclick=next;
+  focusFirst();
+}
+
+/* =====================================================================
+   END SEQUENCE: one idea per screen
+   1 Takeaway · 2 Character card · 3 Score · 4 Your picture of reality
+   5 Tech work · 6 Get involved · 7 Core message
+   ===================================================================== */
+const END_STEPS=7;
+let S=null; // summary of this game
+function summary(){
   const max=ROUNDS.length*SCORING.points.very.close;
   const bias=results.reduce((a,x)=>a+x.signed,0)/results.length;
   const miss=results.reduce((a,x)=>x.e>a.e?x:a);
   const byStage=STAGES.map((n,s)=>{const xs=results.filter(x=>x.r.stage===s);return {n,avg:xs.reduce((a,x)=>a+x.e,0)/xs.length};});
   const worst=byStage.reduce((a,x)=>x.avg>a.avg?x:a);
   const honest=results.filter(x=>(x.close&&x.sure==="very")||(!x.close&&x.sure==="not")).length;
+  const closeN=results.filter(x=>x.close).length;
   const far=results.filter(x=>!x.close);
   const badge=far.length>=SCORING.BADGE_MIN_FAR&&far.every(x=>x.sure!=="very");
-  const biasTxt=Math.abs(bias)<=2?"Your picture was close to reality."
-    :bias>0?`On average you overestimated women's share by ${pp(Math.abs(bias))} percentage points.`
-    :`On average you underestimated women's share by ${pp(Math.abs(bias))} percentage points.`;
-  screen.innerHTML=`
-   <div class="tile violet">
-     <p class="eyebrow">Your results</p>
-     <h2 class="h-stage">${xp} XP</h2>
-     <p>Level ${level(xp)} · out of ${max} XP possible</p>
-   </div>
-   <p><b>${esc(biasTxt)}</b></p>
-   <div class="stats">
-     <div class="stat"><span class="muted">Biggest miss</span><b>${pp(miss.e)} pp</b><span class="src">${esc(miss.r.code)}: ${esc(miss.r.q)} Real: ${fmt(miss.r.answer)}</span></div>
-     <div class="stat"><span class="muted">Stage you knew least</span><b>${shout(worst.n)}</b><span class="src">Average gap ${pp(worst.avg)} percentage points</span></div>
-     <div class="stat"><span class="muted">Honest calls</span><b>${honest} of ${ROUNDS.length}</b><span class="src">Rounds where "Very sure" was close, or "Not sure" was far off</span></div>
-     <div class="stat"><span class="muted">Close guesses</span><b>${results.filter(x=>x.close).length} of ${ROUNDS.length}</b><span class="src">Within ${SCORING.CLOSE_WITHIN} percentage points</span></div>
-   </div>
-   <p><span class="badge ${badge?"got":""}">Badge · Knows what they don't know${badge?"":" (not this time)"}</span></p>
-   <div class="tile note">
-     <p><b>Takeaway:</b> more women now choose tech subjects at school and study ICT, but the workforce moves slowly. At the pace of the last twelve years, about 0.3 percentage points a year, ICT jobs would not reach one fifth women before the 2040s.</p>
-     <p>In the ICT sector the share has hardly moved at all: 23.9% in 2011, 24.0% in 2023.</p>
-     <p>On the university route, the biggest drop comes early: between the Academic Matura and starting an ICT bachelor, the share of women falls by 7.4 to 11.5 percentage points.</p>
-     <p class="belief"><b>Think about it:</b> why might so many women leave the path into tech before they even start an ICT degree?</p>
-   </div>
-   <p class="src">End-screen facts: ${REPORT}, Sections 4.1, 6.1 and 6.2.</p>
-   <button class="btn" id="again" type="button">${shout("Play again")}</button>
-   <button class="btn second" id="src2" type="button">Sources</button>`;
-  $("#again").onclick=start;$("#src2").onclick=sources;
-  focusFirst();
-  setTimeout(()=>{Sound.play("fanfare");FX.burst(screen.querySelector(".tile.violet"),{n:90});},reduced()?0:250);
+  const dirKey=Math.abs(bias)<=CHAR_RULES.BIAS_CLOSE?"close":bias>0?"over":"under";
+  const charKey=dirKey+"-"+(honest>=CHAR_RULES.HONEST_MIN?"steady":"bold");
+  return {max,bias,miss,worst,honest,closeN,badge,charKey,ch:CHARACTERS[charKey]};
+}
+function endTop(n){
+  return `<div class="endtop"><span class="eyebrow muted">After the quiz</span>
+    <span class="dots" role="img" aria-label="Screen ${n} of ${END_STEPS}">${Array.from({length:END_STEPS},(_,k)=>`<i class="${k<n?"on":""}"></i>`).join("")}</span></div>`;
 }
 
-/* ============ Sources (separate view, game state is kept) ============ */
-function sources(){
-  const from=document.activeElement;
-  srcView.innerHTML=`
+function end(){
+  setRail(3);[...rail.children].forEach(d=>{d.className="done";d.removeAttribute("aria-current");});
+  S=summary();
+  endTakeaway();
+}
+
+/* 1 · Main takeaway first */
+function endTakeaway(){
+  show(`
+   ${endTop(1)}
+   <div class="tile violet">
+     <p class="eyebrow">The big takeaway</p>
+     <h2 class="h-big">${shout("The biggest drop comes before uni even starts.")}</h2>
+     <p class="lead">${markTerms(END_FACTS.E1.text)}</p>
+     <p>Matura or apprenticeship: the choices made at your age shape who ends up in tech.</p>
+     <p class="src">Source: ${REPORT}, ${END_FACTS.E1.src}.</p>
+   </div>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Meet your character")}</button></div>`);
+  $("#go").onclick=endCharacter;
+  focusFirst();
+  later(()=>Sound.play("chime"),reduced()?0:250);
+}
+
+/* 2 · Character card */
+function charArt(c,id){
+  const onDark=c.bg==="#6C4BFF", a1=onDark?"#C6F432":"#6C4BFF", a2=onDark?"#FFFFFF":(c.bg==="#C6F432"?"#FFFFFF":"#C6F432"), ink="#121212";
+  const S2=(x,y,r,f)=>`<path d="M${x} ${y-r} Q${x} ${y} ${x+r} ${y} Q${x} ${y} ${x} ${y+r} Q${x} ${y} ${x-r} ${y} Q${x} ${y} ${x} ${y-r}Z" fill="${f}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+  const deco={
+    stars:S2(34,40,18,a2)+S2(166,52,13,a1)+S2(160,162,16,a2)+S2(40,158,10,a1),
+    rings:`<circle cx="100" cy="100" r="88" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="6 9"/><circle cx="100" cy="100" r="76" fill="none" stroke="${a1}" stroke-width="6"/>`,
+    rays:Array.from({length:12},(_,k)=>{const an=k*Math.PI/6,x1=100+Math.cos(an)*74,y1=100+Math.sin(an)*74,x2=100+Math.cos(an)*94,y2=100+Math.sin(an)*94;return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${k%2?a2:a1}" stroke-width="8" stroke-linecap="round"/>`;}).join(""),
+    tiles:[[22,22,-12,a1],[150,18,10,a2],[18,150,8,a2],[150,150,-8,a1]].map(([x,y,r,f])=>`<rect x="${x}" y="${y}" width="32" height="32" rx="8" fill="${f}" stroke="${ink}" stroke-width="3" transform="rotate(${r} ${x+16} ${y+16})"/>`).join(""),
+    lens:`<line x1="150" y1="150" x2="186" y2="186" stroke="${ink}" stroke-width="14" stroke-linecap="round"/><circle cx="100" cy="100" r="80" fill="none" stroke="${ink}" stroke-width="6"/><circle cx="100" cy="100" r="74" fill="none" stroke="${a1}" stroke-width="4"/>`,
+    zigzag:`<polyline points="14,30 34,14 54,30 74,14 94,30 114,14 134,30 154,14 174,30 190,18" fill="none" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><polyline points="10,182 30,166 50,182 70,166 90,182 110,166 130,182 150,166 170,182 190,168" fill="none" stroke="${a1}" stroke-width="7" stroke-linejoin="round"/>`
+  }[c.shape]||"";
+  const a=c.angle;
+  return `<svg ${id?`id="${id}"`:""} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true">${deco}
+    <circle cx="100" cy="100" r="64" fill="#FFFFFF" stroke="${ink}" stroke-width="5"/>
+    <path d="M100 42 A58 58 0 0 0 100 158 Z" fill="#6C4BFF"/><path d="M100 42 A58 58 0 0 1 100 158 Z" fill="#C6F432"/>
+    <circle cx="100" cy="100" r="58" fill="none" stroke="${ink}" stroke-width="5"/>
+    <g transform="rotate(${a} 100 100)"><line x1="100" y1="100" x2="100" y2="58" stroke="${ink}" stroke-width="9" stroke-linecap="round"/></g>
+    <circle cx="100" cy="100" r="10" fill="${ink}"/></svg>`;
+}
+function endCharacter(){
+  const c=S.ch;
+  show(`
+   ${endTop(2)}
+   <div class="tile ccard" id="card" style="background:${c.bg};color:${c.ink}">
+     <div class="art">${charArt(c)}</div>
+     <div class="who">
+       <p class="eyebrow" style="color:${c.ink}">You are</p>
+       <h2 class="cname">${shout(c.name)}</h2>
+       <p>${esc(c.d)}</p>
+       <div class="cmeta"><span>LV ${level(xp)}</span><span>${xp} XP</span></div>
+       <p class="ctag">Reality Check · How good are your guesses?</p>
+     </div>
+   </div>
+   <div class="actions pair">
+     <button class="btn second" id="share" type="button">Share my card</button>
+     <button class="btn" id="go" type="button">${shout("My score")}</button>
+   </div>`);
+  $("#share").onclick=shareCard;
+  $("#go").onclick=endScore;
+  focusFirst();
+  later(()=>{Sound.play("fanfare");FX.move($("#card"),"pop");FX.burst($("#card"),{n:70});},reduced()?0:200);
+}
+
+/* 3 · Score: XP counts up, then each stat pops in one by one */
+function endScore(){
+  show(`
+   ${endTop(3)}
+   <div class="tile lime">
+     <h2 class="eyebrow">Your score</h2>
+     <p class="bignum2"><span id="xpcount">${reduced()?xp:0}</span> XP</p>
+     <p>Out of ${S.max} XP possible</p>
+   </div>
+   <div class="reveal-list">
+     <div class="rstat wait"><span class="k">Level</span><b>LV ${level(xp)}</b></div>
+     <div class="rstat wait"><span class="k">Close guesses<small>within ${SCORING.CLOSE_WITHIN} pp</small></span><b>${S.closeN} / ${ROUNDS.length}</b></div>
+     <div class="rstat wait"><span class="k">Honest calls<small>"Very sure" and close, or "Not sure" and far off</small></span><b>${S.honest} / ${ROUNDS.length}</b></div>
+   </div>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("More")}</button></div>`);
+  $("#go").onclick=endPicture;
+  focusFirst();
+  countUp($("#xpcount"),xp);
+  popIn([...screen.querySelectorAll(".rstat")],reduced()?0:900);
+}
+function countUp(el,to){
+  if(reduced()||!to){el.textContent=to;return;}
+  const t0=performance.now(), dur=900;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1&&document.contains(el))requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+function popIn(els,delay){
+  els.forEach((el,k)=>later(()=>{el.classList.remove("wait");if(!reduced()){FX.move(el,"pop");Sound.play(k===els.length-1?"chime":"ding");}},reduced()?0:delay+k*550));
+}
+
+/* 4 · Your picture of reality */
+function endPicture(){
+  const b=S.bias;
+  const biasTxt=Math.abs(b)<=2?"Your picture was close to reality."
+    :b>0?`On average you guessed ${pp(Math.abs(b))} percentage points too high: you pictured more women in tech than there are today.`
+    :`On average you guessed ${pp(Math.abs(b))} percentage points too low: reality is a bit better than you thought.`;
+  show(`
+   ${endTop(4)}
    <div class="tile">
-     <p class="eyebrow">About this prototype</p>
-     <h2 class="h-tile">${shout("Sources & AI disclosure")}</h2>
-     <p><b>Data:</b> all figures come from the Women in Tech Index Preliminary Study (Lucerne University of Applied Sciences and Arts, August 2026). Page numbers are those printed in the report.</p>
+     <h2 class="eyebrow">Your picture of reality</h2>
+     <p class="lead"><b>${markTerms(biasTxt)}</b></p>
+   </div>
+   <div class="reveal-list">
+     <div class="rstat wait"><span class="k">Biggest miss<small>${esc(S.miss.r.code)} · real ${fmt(S.miss.r.answer)}</small></span><b>${pp(S.miss.e)} pp</b></div>
+     <div class="rstat wait"><span class="k">Stage you knew least<small>average gap ${pp(S.worst.avg)} pp</small></span><b>${shout(S.worst.n)}</b></div>
+   </div>
+   <p class="badge ${S.badge?"got":""}">Badge · Knows what they don't know${S.badge?"":" (not this time)"}</p>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("What's next?")}</button></div>`);
+  $("#go").onclick=endTech;
+  focusFirst();
+  popIn([...screen.querySelectorAll(".rstat")],reduced()?0:300);
+}
+
+/* 5 · What does tech work look like? */
+function endTech(){
+  const m=END_FACTS.MEDINF;
+  show(`
+   ${endTop(5)}
+   <h2 class="h-tile">${shout("Tech is more than coding")}</h2>
+   <div class="jobs" aria-label="Examples of tech jobs">${JOBS.map(j=>`<span>${esc(j)}</span>`).join("")}</div>
+   <div class="tile">
+     <p><b>It depends a lot on the field.</b> Women among students at Swiss ${markTerms("universities")}:</p>
+     <div class="vs">
+       <div><b>${fmt(m.a)}</b><span>Medical Informatics</span></div>
+       <div><b>${fmt(m.b)}</b><span>Computer Science</span></div>
+     </div>
+     <p class="src">Source: ${REPORT}, ${m.src}.</p>
+   </div>
+   <p>Overall, change is slow: at today's pace, ICT jobs won't reach one fifth women before the 2040s. <span class="src">(${END_FACTS.E2.src})</span></p>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Get involved")}</button></div>`);
+  $("#go").onclick=endCTA;
+  focusFirst();
+}
+
+/* 6 · Call to action: organisations */
+function endCTA(){
+  const orgs=ORGS.filter(o=>o.show);
+  show(`
+   ${endTop(6)}
+   <h2 class="h-tile">${shout("See it for yourself")}</h2>
+   <p>Try a workshop, meet women who work in tech, or join a network:</p>
+   <div class="orgs">
+     ${orgs.map(o=>`<a class="org" href="${o.url}" target="_blank" rel="noopener">
+        <b>${esc(o.name)}</b><span class="go" aria-hidden="true">↗</span>
+        <p>${esc(o.d)}</p>
+        <span class="for ${o.cls}">${esc(o.for)}</span>
+        <span class="sr-only">(opens in a new tab)</span></a>`).join("")}
+   </div>
+   <p class="src">More organisations on the Sources page.</p>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Finish")}</button></div>`);
+  $("#go").onclick=endClose;
+  focusFirst();
+}
+
+/* 7 · Core message */
+function endClose(){
+  show(`
+   ${endTop(7)}
+   <div class="tile violet grow" style="justify-content:center">
+     <h2 class="slogan">${shout(CORE_MESSAGE)}</h2>
+     <p class="lead">Now you know the real numbers. Pass them on.</p>
+   </div>
+   <div class="actions">
+     <button class="btn" id="shareq" type="button">${shout("Share the quiz")}</button>
+     <div class="actions pair" style="width:100%;margin:0;padding:0">
+       <button class="btn second" id="again" type="button">Play again</button>
+       <button class="btn second" id="src2" type="button">Sources</button>
+     </div>
+   </div>`);
+  $("#shareq").onclick=shareQuiz;$("#again").onclick=start;$("#src2").onclick=sources;
+  focusFirst();
+  later(()=>{Sound.play("fanfare");FX.burst(screen.querySelector(".tile.violet"),{n:90});},reduced()?0:250);
+}
+
+/* ============ Sharing (nothing is sent to a server) ============ */
+async function copyLink(){
+  try{await navigator.clipboard.writeText(GAME_URL);return true;}catch(e){}
+  try{const t=document.createElement("textarea");t.value=GAME_URL;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();return ok;}catch(e){return false;}
+}
+async function shareQuiz(){
+  const data={title:"Reality Check",text:"How good are your guesses? A quiz about women in Swiss tech.",url:GAME_URL};
+  try{ if(navigator.share){await navigator.share(data);return;} }catch(e){ if(e&&e.name==="AbortError")return; }
+  FX.toast(await copyLink()?"Link copied!":"Link: "+esc(GAME_URL),3200);
+}
+function svgImage(svg){
+  return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
+}
+function wrap(ctx,text,maxW){
+  const words=text.split(" "), lines=[]; let line="";
+  words.forEach(w=>{const t=line?line+" "+w:w; if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;} else line=t;});
+  if(line) lines.push(line); return lines;
+}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+async function cardPNG(){
+  const c=S.ch, W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const ctx=cv.getContext("2d");
+  try{await Promise.all(['96px "Bagel Fat One"','400 40px "Geist"','700 40px "Geist"','34px "Geist Mono"'].map(f=>document.fonts.load(f)));}catch(e){}
+  ctx.fillStyle="#EEF0FA";ctx.fillRect(0,0,W,H);
+  // tile with hard shadow and jelly edges
+  rrect(ctx,70,80,940,1170,64);ctx.fillStyle="#121212";ctx.fill();
+  rrect(ctx,70,60,940,1170,64);ctx.fillStyle=c.bg;ctx.fill();
+  ctx.save();rrect(ctx,70,60,940,1170,64);ctx.clip();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.fillRect(70,60,940,14);
+  ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(70,1210,940,20);ctx.restore();
+  rrect(ctx,70,60,940,1170,64);ctx.lineWidth=9;ctx.strokeStyle="#121212";ctx.stroke();
+  const art=await svgImage(charArt(c));ctx.drawImage(art,330,120,420,420);
+  ctx.fillStyle=c.ink;ctx.textAlign="center";
+  ctx.font='400 34px "Geist Mono", monospace';ctx.fillText("YOU ARE",540,610);
+  ctx.font='96px "Bagel Fat One", "Geist", sans-serif';ctx.fillText(c.name,540,710);
+  ctx.font='400 40px "Geist", sans-serif';
+  wrap(ctx,c.d,800).forEach((l,k)=>ctx.fillText(l,540,800+k*56));
+  // meta pills
+  ctx.font='600 34px "Geist Mono", monospace';
+  const pills=[`LV ${level(xp)}`,`${xp} XP`], pw=pills.map(p=>ctx.measureText(p).width+48), total=pw.reduce((a,b)=>a+b,0)+24;
+  let x=540-total/2; ctx.lineWidth=4; ctx.strokeStyle=c.ink;
+  pills.forEach((p,k)=>{rrect(ctx,x,1000,pw[k],64,32);ctx.stroke();ctx.fillText(p,x+pw[k]/2,1044);x+=pw[k]+24;});
+  ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(150,1095);ctx.lineTo(930,1095);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='400 32px "Geist Mono", monospace';
+  ctx.fillText("Reality Check · How good are your guesses?",540,1142);
+  ctx.fillText(GAME_URL.replace("https://","").replace(/\/$/,""),540,1186);
+  return await new Promise(r=>cv.toBlob(r,"image/png"));
+}
+async function shareCard(){
+  const btn=$("#share"); if(btn) btn.disabled=true;
+  try{
+    const blob=await cardPNG(), file=new File([blob],"reality-check-card.png",{type:"image/png"});
+    const data={files:[file],title:"Reality Check",text:`I'm ${S.ch.name} in Reality Check. How good are your guesses? ${GAME_URL}`};
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share(data); }
+    else{
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      FX.toast(await copyLink()?"Card saved · link copied":"Card saved",3000);
+    }
+  }catch(e){ if(!(e&&e.name==="AbortError")) FX.toast("Sharing didn't work here",3000); }
+  finally{ if(btn) btn.disabled=false; }
+}
+
+/* ============ Sources (overlay, game state is kept; the only page that scrolls) ============ */
+function sources(){
+  const from=document.activeElement; closeTerm();
+  srcView.innerHTML=`<div class="inner">
+   <div class="bar"><h2 class="h-tile">${shout("Sources")}</h2><button class="btn second" id="back" type="button" style="min-width:0">Back</button></div>
+   <div class="tile">
+     <p class="eyebrow muted">About this prototype</p>
+     <p><b>Data:</b> all figures come from the Women in Tech Index Preliminary Study (Lucerne University of Applied Sciences and Arts, August 2026). Page numbers are those printed in the report. The report records gender as binary (Appendix B.1).</p>
    </div>
    <div class="tablewrap"><table><thead><tr><th>Code</th><th>Fact bank ID</th><th>Stage</th><th>Year</th><th style="text-align:right">Figure</th><th>Report</th></tr></thead><tbody>
    ${ROUNDS.map(r=>`<tr><td class="c">${r.code}</td><td class="c">${r.id}</td><td>${STAGES[r.stage]}</td><td>${esc(yr(r))}</td><td class="n">${fmt(r.answer)}</td><td>${esc(r.source)}</td></tr>`).join("")}
    </tbody></table></div>
    <div class="tile">
+     <p><b>Facts after the quiz</b></p>
+     <ul class="plain">
+       ${["E1","E2","E3"].map(k=>`<li>${esc(END_FACTS[k].text)} <span class="src">(${END_FACTS[k].src})</span></li>`).join("")}
+       <li>Women among students at Swiss universities: Medical Informatics ${fmt(END_FACTS.MEDINF.a)}, Computer Science ${fmt(END_FACTS.MEDINF.b)}. <span class="src">(${END_FACTS.MEDINF.src})</span></li>
+       <li>${esc(END_FACTS.OCC.text)} <span class="src">(${END_FACTS.OCC.src})</span></li>
+       <li>${esc(END_FACTS.MGMT.text)} <span class="src">(${END_FACTS.MGMT.src})</span></li>
+       <li>${esc(END_FACTS.EU.text)} <span class="src">(${END_FACTS.EU.src})</span></li>
+     </ul>
+     <p>The tech job examples are not figures from the report; they illustrate the range of roles described by Women in Digital Switzerland.</p>
+   </div>
+   <div class="tile">
+     <p><b>Get involved</b></p>
+     <ul class="plain">${ORGS.map(o=>`<li><a href="${o.url}" target="_blank" rel="noopener">${esc(o.name)}</a> · ${esc(o.for)}. ${esc(o.d)}</li>`).join("")}</ul>
+   </div>
+   <div class="tile">
      <p><b>Limits of the data:</b></p>
-     <ul class="plain"><li>The report records gender as binary, women and men (Appendix B.1).</li>
-     <li>"ICT occupation" (people in ICT jobs) and "ICT sector" (everyone at ICT companies) measure different things.</li>
+     <ul class="plain"><li>"ICT occupation" (people doing ICT work) and "ICT sector" (everyone at ICT companies) measure different things.</li>
      <li>Pipeline figures compare different groups of people at each stage, not one group followed over time (Appendix B.7).</li>
      <li>Figures the report flags as resting on small samples were left out on purpose, and very small values (such as the 2.18% unemployment rate) were left out because they do not suit a 0–100% slider.</li></ul>
    </div>
    <div class="tile">
      <p><b>Scoring (starting values for playtesting, not final):</b> a guess is "close" when it is within ${SCORING.CLOSE_WITHIN} percentage points of the real figure.</p>
-     <div class="tablewrap scoretab"><table><thead><tr><th>How sure</th><th style="text-align:right">Close</th><th style="text-align:right">Far off</th></tr></thead><tbody>
+     <div class="tablewrap"><table><thead><tr><th>How sure</th><th style="text-align:right">Close</th><th style="text-align:right">Far off</th></tr></thead><tbody>
      ${["very","kinda","not"].map(k=>`<tr><td>${SURE_LABEL[k]}</td><td class="n">+${SCORING.points[k].close}</td><td class="n">+${SCORING.points[k].far}</td></tr>`).join("")}
      </tbody></table></div>
-     <p><b>Feedback after each guess</b> depends on how close you were: ${TIERS.map(x=>`${esc(x.h)} (${x.max===Infinity?"more than 20":x.max===0.5?"exact":"within "+x.max} pp)`).join(", ")}. Each has its own animation and sound. Sounds are made in the browser and can be turned off at the top of the page; animations are switched off when your device asks for reduced motion.</p>
+     <p><b>Feedback after each guess</b> depends on how close you were: ${TIERS.map(x=>`${esc(x.h)} (${x.max===Infinity?"more than 20":x.max===0.5?"exact":"within "+x.max} pp)`).join(", ")}.</p>
+     <p><b>Your character</b> comes from two things: whether you guessed too high, too low or close on average (within ${CHAR_RULES.BIAS_CLOSE} pp), and how many honest calls you made (${CHAR_RULES.HONEST_MIN} or more of ${ROUNDS.length}). Characters: ${Object.values(CHARACTERS).map(c=>esc(c.name)).join(", ")}.</p>
      <p>A new level every ${SCORING.XP_PER_LEVEL} XP. No streaks, timers, lives, purchases or rankings of classmates.</p>
-     <p><b>Class mode:</b> class guesses are typed in by the teacher as plain numbers, without names. They stay on this device and are gone when the page is closed.</p>
+     <p><b>Privacy:</b> no accounts, no tracking. Class guesses are typed in as plain numbers without names and are gone when the page is closed. Sharing your card creates the image on your device; nothing is sent to a server.</p>
    </div>
    <div class="tile">
-     <p><b>AI use:</b> the fact bank was drafted with an AI model from the report and checked by the team. Question texts, explanations and misconceptions were drafted with an AI model from that fact bank, then checked by the team. The game code was written with AI assistance. No AI runs while you play, and the game stores no personal data.</p>
+     <p><b>AI use:</b> the fact bank was drafted with an AI model from the report and checked by the team. Question texts, explanations, misconceptions and character descriptions were drafted with an AI model, then checked by the team. The game code was written with AI assistance. No AI runs while you play.</p>
      <p><b>Status:</b> content from the team fact bank (freeze date 16 November 2026). All figures have been checked by a second team member; final approval is pending.</p>
    </div>
-   <button class="btn second" id="back" type="button">Back</button>`;
-  screen.hidden=true;$("#hud").hidden=true;const railWas=rail.hidden;rail.hidden=true;srcView.hidden=false;$("#srcBtn").hidden=true;
+   <p><span class="tag">Prototype v0.3 · Checked fact bank</span></p>
+   <p class="foot">Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
+  </div>`;
+  srcView.hidden=false;srcView.scrollTop=0;
+  $(".app").setAttribute("aria-hidden","true");
   $("#back").onclick=()=>{
-    srcView.hidden=true;srcView.innerHTML="";screen.hidden=false;$("#hud").hidden=false;rail.hidden=railWas;$("#srcBtn").hidden=false;
-    const h=screen.querySelector("h1,h2");
-    if(from&&screen.contains(from))from.focus({preventScroll:false});else if(h){h.tabIndex=-1;h.focus();}
+    srcView.hidden=true;srcView.innerHTML="";$(".app").removeAttribute("aria-hidden");
+    if(from&&document.contains(from))from.focus({preventScroll:true});else focusFirst();
   };
   focusFirst(srcView);
 }
 $("#srcBtn").onclick=sources;
-$("#sndBtn").onclick=()=>{const on=Sound.toggle();const b=$("#sndBtn");b.textContent="Sound: "+(on?"on":"off");b.setAttribute("aria-pressed",on);if(on)Sound.play("select");};
-if(!Sound.on){$("#sndBtn").textContent="Sound: off";$("#sndBtn").setAttribute("aria-pressed","false");}
+
+/* ============ Sound button ============ */
+const ICON_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#121212"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const ICON_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#121212"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function paintSound(){const b=$("#sndBtn");b.innerHTML=Sound.on?ICON_ON:ICON_OFF;b.setAttribute("aria-pressed",String(Sound.on));b.title=Sound.on?"Sound on":"Sound off";}
+$("#sndBtn").onclick=()=>{const on=Sound.toggle();paintSound();if(on)Sound.play("select");};
+paintSound();
 document.addEventListener("click",e=>{const b=e.target.closest(".btn");if(b&&!b.disabled)Sound.play("tap");});
 document.addEventListener("change",e=>{if(e.target.name==="sure")Sound.play("select");});
 
-/* ============ Accent check for Bagel Fat One ============
-   If the font has no glyphs for ä ö ü é è à, the width matches the fallback font;
-   then words with accents in Bagel text switch to Geist ExtraBold (see .acc). */
+/* ============ Accent check for Bagel Fat One ============ */
 async function checkAccents(){
   try{
     const set="äöüéèà";
@@ -848,11 +1325,10 @@ async function checkAccents(){
     const c=document.createElement("canvas").getContext("2d");
     const w=(f,t)=>{c.font=f;return c.measureText(t).width;};
     const loaded=Math.abs(w('40px "Bagel Fat One", monospace',"Ab")-w("40px monospace","Ab"))>0.5;
-    if(!loaded) return; // font not loaded at all (offline): nothing to switch
+    if(!loaded) return;
     const missing=[...set].some(ch=>Math.abs(w('40px "Bagel Fat One", monospace',ch)-w("40px monospace",ch))<0.5
                                    &&Math.abs(w('40px "Bagel Fat One", serif',ch)-w("40px serif",ch))<0.5);
-    document.documentElement.classList.toggle("no-accents",missing);
-    document.documentElement.dataset.bagelAccents=missing?"missing":"ok";
+    root.classList.toggle("no-accents",missing);
   }catch(e){}
 }
 checkAccents();
