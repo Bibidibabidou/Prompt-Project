@@ -263,6 +263,26 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 .dots i.on{background:var(--ink)}
 .bignum2{font:400 min(18vw,calc(clamp(44px,calc(var(--u)*9),84px)*var(--k)))/.9 var(--shout);font-variant-numeric:tabular-nums}
 
+/* After-quiz navigation: swipe + small arrows */
+#screen.swipe{touch-action:pan-y}
+.swipehint{color:var(--violet-text);font-weight:600}
+@media (prefers-reduced-motion:no-preference){.swipehint{animation:nudge 1.6s ease-in-out infinite}}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.endnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+.endnav:first-of-type{margin-top:auto}
+.actions + .endnav{margin-top:0}
+.navbtn{width:52px;height:48px;border:var(--outline);border-radius:16px;background:var(--white);color:var(--ink);font:800 22px/1 var(--talk);cursor:pointer;box-shadow:0 3px 0 var(--ink);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.navbtn#nextS{background:var(--violet);color:var(--white)}
+.navbtn:disabled{opacity:.3;cursor:default;background:var(--white);color:var(--ink)}
+.navbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sharebtn{align-self:center;margin-top:auto}
+.sharebtn + .endnav{margin-top:0}
+/* Two ways in */
+.paths{gap:calc(var(--g)*.7)}
+.pathrow{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.pathrow .chip{min-width:9.8em;justify-content:center}
+
 /* Character card */
 .ccard{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(var(--g)*.7);text-align:center}
 .ccard .art{min-height:0;display:flex;justify-content:center;align-items:center}
@@ -285,8 +305,8 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 .badge.got::before{content:"★"}
 
 /* Tech work */
-.jobs{display:flex;flex-wrap:wrap;gap:6px}
-.jobs span{border:var(--outline);border-radius:999px;padding:2px 10px;font:700 16px/1.2 var(--talk);background:var(--white)}
+.jobs{display:flex;flex-wrap:wrap;gap:5px}
+.jobs span{border:var(--outline);border-radius:999px;padding:1px 9px;font:700 15px/1.25 var(--talk);background:var(--white)}
 .jobs span:nth-child(3n+1){background:var(--lime)}
 .jobs span:nth-child(3n+2){background:var(--violet);color:var(--white)}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
@@ -492,7 +512,13 @@ const END_FACTS={
  EU:{text:"Women in tech roles in Europe: 19% (2025). External source (McKinsey) cited by the report; Europe, not Switzerland.",src:"Section 1, p. 3"}
 };
 // Tech job examples: no figures; from the Women in Digital Switzerland description in our content
-const JOBS=["Developer","Data analyst","UX designer","IT support","Cybersecurity","Product manager"];
+const JOBS=["Developer","Data analyst","UX designer","IT support","Cybersecurity","Product manager",
+ "Game developer","AI & machine learning","Web designer","Network engineer","Medical informatics","Business IT","Robotics","Digital marketing"];
+// Two ways in (general information about Swiss education paths, not report figures)
+const PATHS={
+ appr:"An ICT apprenticeship, e.g. Informatiker/in EFZ or Mediamatiker/in EFZ.",
+ matura:"An ICT degree at a university or university of applied sciences."
+};
 const ORGS=[
  {id:"g4m",name:"Girls4MINT",for:"Ages 13–17 · Apprenticeship ideas",cls:"a",show:true,
   d:"Tech and MINT workshops for girls, including ideas for apprenticeships.",url:"https://www.faszinationtechnik.ch/girlsformint/"},
@@ -661,7 +687,7 @@ let quietNext=false; // skip the swoosh once (intro, or when a transition alread
 function show(html){
   timers.forEach(clearTimeout);timers=[];closeTerm();
   screen.innerHTML=html;screen.scrollTop=0;fit();
-  rise();
+  if(!slideIn()) rise();
   if(quietNext) quietNext=false; else Sound.play("swoosh");
 }
 /* Micro-animation: each block rises ~12px into place, one after another */
@@ -776,7 +802,7 @@ document.addEventListener("focusout",e=>{ const b=e.target.closest&&e.target.clo
 
 /* ============ 1. Title page ============ */
 function start(){
-  i=0;results=[];lastStage=-1;xp=0;classMode=false;
+  i=0;results=[];lastStage=-1;xp=0;classMode=false;endMode=false;screen.classList.remove("swipe");
   setRail(-1);setHud();setSolo(true);
   show(`
    <div class="tile violet titlecard">
@@ -1031,12 +1057,14 @@ function story(r){
 }
 
 /* =====================================================================
-   END SEQUENCE: one idea per screen
+   END SEQUENCE: one idea per screen, swipe left / right (or ← → buttons, arrow keys)
    1 Takeaway · 2 Character card · 3 Score · 4 Your picture of reality
-   5 Tech work · 6 Get involved · 7 Core message
+   5 Tech is more than coding · 6 It depends on the field · 7 Get involved · 8 Core message
    ===================================================================== */
-const END_STEPS=7;
-let S=null; // summary of this game
+let S=null;          // summary of this game
+let endIdx=0;        // current after-quiz screen
+let endDir=0;        // +1 forward, -1 back (for the slide animation)
+let endMode=false;   // swipe navigation is only active after the quiz
 function summary(){
   const max=ROUNDS.length*SCORING.points.very.close;
   const bias=results.reduce((a,x)=>a+x.signed,0)/results.length;
@@ -1051,21 +1079,93 @@ function summary(){
   const charKey=dirKey+"-"+(honest>=CHAR_RULES.HONEST_MIN?"steady":"bold");
   return {max,bias,miss,worst,honest,closeN,badge,charKey,ch:CHARACTERS[charKey]};
 }
-function endTop(n){
-  return `<div class="endtop"><span class="eyebrow muted">After the quiz</span>
-    <span class="dots" role="img" aria-label="Screen ${n} of ${END_STEPS}">${Array.from({length:END_STEPS},(_,k)=>`<i class="${k<n?"on":""}"></i>`).join("")}</span></div>`;
+const END_SCREENS=[endTakeaway,endCharacter,endScore,endPicture,endFields,endFieldGap,endCTA,endClose];
+function endTop(){
+  return `<div class="endtop"><span class="eyebrow muted">After the quiz</span>${endIdx===0?`<span class="eyebrow swipehint" aria-hidden="true">Swipe →</span>`:""}</div>`;
+}
+/* Small ← dots → bar at the bottom of every after-quiz screen */
+function endNav(extra=""){
+  const n=END_SCREENS.length, last=endIdx===n-1;
+  return `${extra}<nav class="endnav" aria-label="After the quiz">
+    <button class="navbtn" id="prevS" type="button" aria-label="Previous screen" ${endIdx===0?"disabled":""}>←</button>
+    <span class="dots" role="img" aria-label="Screen ${endIdx+1} of ${n}">${END_SCREENS.map((_,k)=>`<i class="${k<=endIdx?"on":""}"></i>`).join("")}</span>
+    <button class="navbtn" id="nextS" type="button" aria-label="Next screen" ${last?"disabled":""}>→</button>
+  </nav>`;
+}
+function bindNav(){
+  const p=$("#prevS"), n=$("#nextS");
+  if(p) p.onclick=()=>endGo(-1);
+  if(n) n.onclick=()=>endGo(1);
+}
+function endGo(step){
+  const to=endIdx+step;
+  if(to<0||to>=END_SCREENS.length) return false;
+  endIdx=to; endDir=step; END_SCREENS[endIdx](); bindNav(); endDir=0;
+  return true;
 }
 
 function end(){
   setRail(3);[...rail.children].forEach(d=>{d.className="done";d.removeAttribute("aria-current");});
-  S=summary();
-  endTakeaway();
+  S=summary(); endMode=true; endIdx=0; endDir=0; screen.classList.add("swipe");
+  endTakeaway(); bindNav();
+}
+
+/* ---------- Swipe: the screen follows the finger, then snaps to the next / previous screen ---------- */
+(()=>{
+  let x0=0,y0=0,t0=0,dx=0,drag=false,track=false,pid=null;
+  screen.addEventListener("pointerdown",e=>{
+    if(!endMode||e.button>0||busy) return;
+    if(e.target.closest("input,textarea,#termPop")) return;
+    x0=e.clientX;y0=e.clientY;t0=performance.now();dx=0;drag=false;track=true;pid=e.pointerId;
+  });
+  screen.addEventListener("pointermove",e=>{
+    if(!track||e.pointerId!==pid) return;
+    dx=e.clientX-x0; const dy=e.clientY-y0;
+    if(!drag){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){track=false;return;}
+      if(Math.abs(dx)>10){drag=true;try{screen.setPointerCapture(pid);}catch(_){} closeTerm();}
+    }
+    if(drag&&!reduced()){
+      const edge=(dx>0&&endIdx===0)||(dx<0&&endIdx===END_SCREENS.length-1);
+      const d=edge?dx*.25:dx*.6;
+      screen.style.transform=`translateX(${d}px)`; screen.style.opacity=String(1-Math.min(.35,Math.abs(d)/600));
+    }
+  });
+  const up=e=>{
+    if(!track||e.pointerId!==pid) return;
+    track=false;
+    if(!drag) return;
+    const v=Math.abs(dx)/Math.max(1,performance.now()-t0);
+    const go=(Math.abs(dx)>70||v>.45)?(dx<0?1:-1):0;
+    const moved=go?endGo(go):false;
+    if(!moved){
+      if(!reduced()) screen.animate([{transform:screen.style.transform||"none",opacity:screen.style.opacity||1},{transform:"translateX(0)",opacity:1}],{duration:220,easing:"cubic-bezier(.3,1.4,.5,1)"});
+    }
+    screen.style.transform="";screen.style.opacity="";
+    // a drag is not a click: swallow the click that follows
+    const swallow=ev=>{ev.stopPropagation();ev.preventDefault();};
+    screen.addEventListener("click",swallow,{capture:true,once:true});
+    setTimeout(()=>screen.removeEventListener("click",swallow,{capture:true}),350);
+    setTimeout(()=>{drag=false;},0);
+  };
+  screen.addEventListener("pointerup",up); screen.addEventListener("pointercancel",up);
+  addEventListener("keydown",e=>{
+    if(!endMode||popBtn||!srcView.hidden||e.target.closest&&e.target.closest("input,textarea")) return;
+    if(e.key==="ArrowRight"){ if(endGo(1)) e.preventDefault(); }
+    if(e.key==="ArrowLeft"){ if(endGo(-1)) e.preventDefault(); }
+  });
+})();
+/* After-quiz screens slide in from the side they come from */
+function slideIn(){
+  if(!endDir||reduced()) return false;
+  screen.animate([{transform:`translateX(${endDir*44}px)`,opacity:0},{transform:"translateX(0)",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.3,1)"});
+  return true;
 }
 
 /* 1 · Main takeaway first */
 function endTakeaway(){
   show(`
-   ${endTop(1)}
+   ${endTop()}
    <div class="tile violet">
      <p class="eyebrow">The big takeaway</p>
      <h2 class="h-big">${shout("The biggest drop comes before uni even starts.")}</h2>
@@ -1073,8 +1173,7 @@ function endTakeaway(){
      <p>Matura or apprenticeship: the choices made at your age shape who ends up in tech.</p>
      <p class="src">Source: ${REPORT}, ${END_FACTS.E1.src}.</p>
    </div>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("Meet your character")}</button></div>`);
-  $("#go").onclick=endCharacter;
+   ${endNav()}`);
   focusFirst();
   later(()=>Sound.play("chime"),reduced()?0:250);
 }
@@ -1102,7 +1201,7 @@ function charArt(c,id){
 function endCharacter(){
   const c=S.ch;
   show(`
-   ${endTop(2)}
+   ${endTop()}
    <div class="tile ccard" id="card" style="background:${c.bg};color:${c.ink}">
      <div class="art">${charArt(c)}</div>
      <div class="who">
@@ -1113,12 +1212,8 @@ function endCharacter(){
        <p class="ctag">Reality Check · How good are your guesses?</p>
      </div>
    </div>
-   <div class="actions pair">
-     <button class="btn second" id="share" type="button">Share my card</button>
-     <button class="btn" id="go" type="button">${shout("My score")}</button>
-   </div>`);
+   ${endNav(`<button class="btn second sharebtn" id="share" type="button">Share my card</button>`)}`);
   $("#share").onclick=shareCard;
-  $("#go").onclick=endScore;
   focusFirst();
   later(()=>{Sound.play("fanfare");FX.move($("#card"),"pop");FX.burst($("#card"),{n:70});},reduced()?0:200);
 }
@@ -1126,7 +1221,7 @@ function endCharacter(){
 /* 3 · Score: XP counts up, then each stat pops in one by one */
 function endScore(){
   show(`
-   ${endTop(3)}
+   ${endTop()}
    <div class="tile lime">
      <h2 class="eyebrow">Your score</h2>
      <p class="bignum2"><span id="xpcount">${reduced()?xp:0}</span> XP</p>
@@ -1137,8 +1232,7 @@ function endScore(){
      <div class="rstat wait"><span class="k">Close guesses<small>within ${SCORING.CLOSE_WITHIN} pp</small></span><b>${S.closeN} / ${ROUNDS.length}</b></div>
      <div class="rstat wait"><span class="k">Honest calls<small>"Very sure" and close, or "Not sure" and far off</small></span><b>${S.honest} / ${ROUNDS.length}</b></div>
    </div>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("More")}</button></div>`);
-  $("#go").onclick=endPicture;
+   ${endNav()}`);
   focusFirst();
   countUp($("#xpcount"),xp);
   popIn([...screen.querySelectorAll(".rstat")],reduced()?0:900);
@@ -1154,13 +1248,15 @@ function popIn(els,delay){
 }
 
 /* 4 · Your picture of reality */
+
+/* 4 · Your picture of reality */
 function endPicture(){
   const b=S.bias;
   const biasTxt=Math.abs(b)<=2?"Your picture was close to reality."
     :b>0?`On average you guessed ${pp(Math.abs(b))} percentage points too high: you pictured more women in tech than there are today.`
     :`On average you guessed ${pp(Math.abs(b))} percentage points too low: reality is a bit better than you thought.`;
   show(`
-   ${endTop(4)}
+   ${endTop()}
    <div class="tile">
      <h2 class="eyebrow">Your picture of reality</h2>
      <p class="lead"><b>${markTerms(biasTxt)}</b></p>
@@ -1170,38 +1266,50 @@ function endPicture(){
      <div class="rstat wait"><span class="k">Stage you knew least<small>average gap ${pp(S.worst.avg)} pp</small></span><b>${shout(S.worst.n)}</b></div>
    </div>
    <p class="badge ${S.badge?"got":""}">Badge · Knows what they don't know${S.badge?"":" (not this time)"}</p>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("What's next?")}</button></div>`);
-  $("#go").onclick=endTech;
+   ${endNav()}`);
   focusFirst();
   popIn([...screen.querySelectorAll(".rstat")],reduced()?0:300);
 }
 
-/* 5 · What does tech work look like? */
-function endTech(){
+/* 5 · Tech is more than coding: fields + both paths into them */
+function endFields(){
+  show(`
+   ${endTop()}
+   <h2 class="h-tile">${shout("Tech is more than coding")}</h2>
+   <div class="jobs" aria-label="Examples of tech fields">${JOBS.map(j=>`<span>${esc(j)}</span>`).join("")}</div>
+   <div class="tile paths">
+     <p><b>Two ways in:</b></p>
+     <div class="pathrow"><span class="chip appr">Apprenticeship</span><p>${PATHS.appr}</p></div>
+     <div class="pathrow"><span class="chip matura">Matura</span><p>${PATHS.matura}</p></div>
+   </div>
+   ${endNav()}`);
+  focusFirst();
+}
+
+/* 6 · It depends a lot on the field (+ change is slow) */
+function endFieldGap(){
   const m=END_FACTS.MEDINF;
   show(`
-   ${endTop(5)}
-   <h2 class="h-tile">${shout("Tech is more than coding")}</h2>
-   <div class="jobs" aria-label="Examples of tech jobs">${JOBS.map(j=>`<span>${esc(j)}</span>`).join("")}</div>
+   ${endTop()}
    <div class="tile">
-     <p><b>It depends a lot on the field.</b> Women among students at Swiss ${markTerms("universities")}:</p>
+     <h2 class="h-tile">${shout("It depends a lot on the field")}</h2>
+     <p>Women among students at Swiss ${markTerms("universities")}:</p>
      <div class="vs">
        <div><b>${fmt(m.a)}</b><span>Medical Informatics</span></div>
        <div><b>${fmt(m.b)}</b><span>Computer Science</span></div>
      </div>
+     <p class="belief">Overall, change is slow: at today's pace, ICT jobs won't reach one fifth women before the 2040s.</p>
      <p class="src">Source: ${REPORT}, ${m.src}.</p>
    </div>
-   <p>Overall, change is slow: at today's pace, ICT jobs won't reach one fifth women before the 2040s. <span class="src">(${END_FACTS.E2.src})</span></p>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("Get involved")}</button></div>`);
-  $("#go").onclick=endCTA;
+   ${endNav()}`);
   focusFirst();
 }
 
-/* 6 · Call to action: organisations */
+/* 7 · Call to action: organisations */
 function endCTA(){
   const orgs=ORGS.filter(o=>o.show);
   show(`
-   ${endTop(6)}
+   ${endTop()}
    <h2 class="h-tile">${shout("See it for yourself")}</h2>
    <p>Try a workshop, meet women who work in tech, or join a network:</p>
    <div class="orgs">
@@ -1212,15 +1320,14 @@ function endCTA(){
         <span class="sr-only">(opens in a new tab)</span></a>`).join("")}
    </div>
    <p class="src">More organisations on the Sources page.</p>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("Finish")}</button></div>`);
-  $("#go").onclick=endClose;
+   ${endNav()}`);
   focusFirst();
 }
 
-/* 7 · Core message */
+/* 8 · Core message */
 function endClose(){
   show(`
-   ${endTop(7)}
+   ${endTop()}
    <div class="tile violet grow" style="justify-content:center">
      <h2 class="slogan">${shout(CORE_MESSAGE)}</h2>
      <p class="lead">Now you know the real numbers. Pass them on.</p>
@@ -1231,8 +1338,9 @@ function endClose(){
        <button class="btn second" id="again" type="button">Play again</button>
        <button class="btn second" id="src2" type="button">Sources</button>
      </div>
-   </div>`);
-  $("#shareq").onclick=shareQuiz;$("#again").onclick=start;$("#src2").onclick=sources;
+   </div>
+   ${endNav()}`);
+  $("#shareq").onclick=shareQuiz;$("#again").onclick=()=>{endMode=false;start();};$("#src2").onclick=sources;
   focusFirst();
   later(()=>{Sound.play("fanfare");FX.burst(screen.querySelector(".tile.violet"),{n:90});},reduced()?0:250);
 }
