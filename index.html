@@ -118,7 +118,7 @@ ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;
 .titlecard{flex:1 1 auto;justify-content:center;gap:calc(var(--g)*1.4)}
 .titlecard .wordmark{font-size:min(19vw,calc(clamp(52px,calc(var(--u)*11),96px)*var(--k)))}
 .tagline{text-align:center}
-/* HUD on the title page: only sound + Sources */
+/* HUD on the title page: only sound + About */
 .hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
 .hud .lv,.hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
 .hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{opacity:0}
@@ -327,7 +327,7 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 /* Closing */
 .slogan{font:400 min(14vw,calc(clamp(40px,calc(var(--u)*8),72px)*var(--k)))/.95 var(--shout);text-wrap:balance}
 
-/* ============ Sources: a reference page, the only place that scrolls ============ */
+/* ============ About (sources, data, AI disclosure): a reference page, the only place that scrolls ============ */
 #sourcesView{position:fixed;inset:0;z-index:40;background:var(--cloud);overflow-y:auto;overscroll-behavior:contain}
 #sourcesView .inner{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
 #sourcesView .bar{position:sticky;top:0;z-index:2;background:var(--cloud);padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -361,12 +361,12 @@ td.c{font-family:var(--mono);white-space:nowrap}
     <div class="xpbar" aria-hidden="true"><i id="xpfill" class="zero"></i></div>
     <span class="xptxt" id="xptxt">0 XP</span>
     <button class="iconbtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound"></button>
-    <button class="iconbtn" id="srcBtn" type="button" aria-label="Sources and AI disclosure">Sources</button>
+    <button class="iconbtn" id="srcBtn" type="button" aria-label="About: sources, data and AI disclosure">About</button>
   </header>
   <ol class="rail" id="rail" hidden aria-label="Stages"><li>School</li><li>Studies</li><li>Workforce</li></ol>
   <main id="screen" aria-live="polite"></main>
 </div>
-<section id="sourcesView" hidden aria-label="Sources and AI disclosure"></section>
+<section id="sourcesView" hidden aria-label="About: sources, data and AI disclosure"></section>
 <div id="termPop" role="tooltip" hidden></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -1319,7 +1319,7 @@ function endCTA(){
         <span class="for ${o.cls}">${esc(o.for)}</span>
         <span class="sr-only">(opens in a new tab)</span></a>`).join("")}
    </div>
-   <p class="src">More organisations on the Sources page.</p>
+   <p class="src">More organisations on the About page.</p>
    ${endNav()}`);
   focusFirst();
 }
@@ -1336,7 +1336,7 @@ function endClose(){
      <button class="btn" id="shareq" type="button">${shout("Share the quiz")}</button>
      <div class="actions pair" style="width:100%;margin:0;padding:0">
        <button class="btn second" id="again" type="button">Play again</button>
-       <button class="btn second" id="src2" type="button">Sources</button>
+       <button class="btn second" id="src2" type="button">About</button>
      </div>
    </div>
    ${endNav()}`);
@@ -1408,16 +1408,17 @@ async function shareCard(){
   finally{ if(btn) btn.disabled=false; }
 }
 
-/* ============ Sources (overlay, game state is kept; the only page that scrolls) ============ */
+/* ============ About page (overlay, game state is kept; the only page that scrolls) ============ */
 function sources(){
   const from=document.activeElement; closeTerm();
   srcView.innerHTML=`<div class="inner">
-   <div class="bar"><h2 class="h-tile">${shout("Sources")}</h2><button class="btn second" id="back" type="button" style="min-width:0">Back</button></div>
+   <div class="bar"><h2 class="h-tile">${shout("About")}</h2><button class="btn second" id="back" type="button" style="min-width:0">Back</button></div>
    <div class="tile">
      <p class="eyebrow muted">About this prototype</p>
      <p>Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
      <p><b>Data:</b> all figures come from the Women in Tech Index Preliminary Study (Lucerne University of Applied Sciences and Arts, August 2026). Page numbers are those printed in the report. The report records gender as binary (Appendix B.1).</p>
    </div>
+   <p class="eyebrow muted">Sources</p>
    <div class="tablewrap"><table><thead><tr><th>Code</th><th>Fact bank ID</th><th>Stage</th><th>Year</th><th style="text-align:right">Figure</th><th>Report</th></tr></thead><tbody>
    ${ROUNDS.map(r=>`<tr><td class="c">${r.code}</td><td class="c">${r.id}</td><td>${STAGES[r.stage]}</td><td>${esc(yr(r))}</td><td class="n">${fmt(r.answer)}</td><td>${esc(r.source)}</td></tr>`).join("")}
    </tbody></table></div>
