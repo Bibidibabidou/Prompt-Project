@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reality Check · Guess the Gap</title>
 <meta name="description" content="How good are your guesses? A guessing game about women in Swiss tech. Tech has a place for her.">
+<meta name="theme-color" content="#6C4BFF">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Geist:wght@400;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
@@ -98,24 +101,37 @@ html.no-accents .acc{font-family:var(--talk);font-weight:800}
 .wordmark{font:400 min(15vw,calc(clamp(40px,calc(var(--u)*8.2),76px)*var(--k)))/.9 var(--shout);letter-spacing:-.01em}
 .shout{font-family:var(--shout);font-weight:400;line-height:1.05}
 .h-stage{font:400 min(12vw,calc(clamp(34px,calc(var(--u)*6.4),52px)*var(--k)))/1 var(--shout)}
-.h-tile{font:400 calc(clamp(22px,calc(var(--u)*3.5),28px)*var(--k))/1.08 var(--shout)}
+.h-tile{font:400 max(20px,calc(clamp(22px,calc(var(--u)*3.5),28px)*var(--k)))/1.08 var(--shout)}
 .h-big{font:400 min(9.5vw,calc(clamp(28px,calc(var(--u)*5),42px)*var(--k)))/1.05 var(--shout);text-wrap:balance}
 .q{font:800 max(16px,calc(clamp(17px,calc(var(--u)*2.5),20px)*var(--k)))/1.3 var(--talk);text-wrap:pretty}
 .lead{font-size:max(16px,calc(clamp(17px,calc(var(--u)*2.6),20px)*var(--k)));line-height:1.38}
 .eyebrow{font:400 var(--lab)/1.3 var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .muted{color:var(--muted)}
-.lead-q{font:400 max(17px,calc(clamp(18px,calc(var(--u)*2.9),24px)*var(--k)))/1.25 var(--talk);text-wrap:balance;border-top:3px solid rgba(255,255,255,.55);padding-top:calc(var(--g)*.9)}
+.lead-q{font:400 max(17px,calc(clamp(18px,calc(var(--u)*2.9),24px)*var(--k)))/1.3 var(--talk);text-wrap:pretty}
 .src{font:400 var(--lab)/1.4 var(--mono);color:var(--muted)}
 .tile.violet .src{color:var(--white)}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .foot{font:400 16px/1.35 var(--talk);color:var(--muted);text-align:center}
 ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px}
 
-/* Title page: the dial row takes whatever height is left */
-.titlerow{flex:1 1 0;min-height:72px;max-height:190px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:var(--g)}
-.titlerow .tile{justify-content:center;align-items:center;padding:8px 12px;min-height:0;height:100%;overflow:hidden}
-.titlerow .dial{height:100%;max-height:130px;width:auto;max-width:100%;min-height:0}
-.titlerow .h-tile{font-size:clamp(18px,calc(var(--u)*3),26px)}
+/* Title page: the violet card takes the free height; tagline + Start at the bottom */
+.titlecard{flex:1 1 auto;justify-content:center;gap:calc(var(--g)*1.4)}
+.titlecard .wordmark{font-size:min(19vw,calc(clamp(52px,calc(var(--u)*11),96px)*var(--k)))}
+.tagline{text-align:center}
+/* HUD on the title page: only sound + Sources */
+.hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
+.hud .lv,.hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
+.hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{opacity:0}
+
+/* ============ Intro curtain ============ */
+#intro{position:fixed;inset:0;z-index:95;background:var(--violet);color:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;padding:24px;text-align:center}
+#intro .wordmark{font-size:min(19vw,96px)}
+#intro .dial{width:min(38vw,164px);background:var(--white);border:var(--outline);border-radius:50%;padding:6px;box-shadow:0 5px 0 var(--ink)}
+#intro .skip{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));font:400 var(--lab) var(--mono);opacity:.8}
+/* Let's play: violet circle wipe */
+.wipe{position:fixed;z-index:85;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--violet);pointer-events:none}
+
 
 /* Path chips: always the same size, whatever the path */
 .chip{display:inline-flex;align-items:center;min-height:30px;padding:2px 12px;border:var(--outline);border-radius:999px;font:700 14px/1.2 var(--talk);background:var(--white);color:var(--ink)}
@@ -140,7 +156,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 }
 
 /* ============ Speech-bubble glossary tiles (onboarding) ============ */
-.bubbles{display:flex;flex-direction:column;gap:calc(var(--g) + 10px)}
+.bubbles{display:flex;flex-direction:column;gap:calc(var(--g) + 8px)}
 .bubble{background:var(--white);border:var(--outline);border-radius:22px;padding:calc(var(--pad)*.7) var(--pad) calc(var(--pad)*.8);position:relative;box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;gap:2px;flex-shrink:0}
 .bubble::after{content:"";position:absolute;left:24px;bottom:-12px;width:18px;height:18px;background:var(--white);border-right:var(--outline);border-bottom:var(--outline);transform:rotate(45deg);border-bottom-right-radius:4px}
 .bubble .t-matura{color:var(--violet-text)}
@@ -554,6 +570,16 @@ const Sound=(()=>{
     boop:()=>{tone(N.G4,0,.12,{type:"square",vol:.06}); tone(N.C5,.12,.18,{type:"square",vol:.06});},
     wah:()=>{tone(440,0,.25,{type:"triangle",vol:.14,to:330}); tone(330,.26,.45,{type:"triangle",vol:.14,to:220,vib:7});},
     slide:()=>{tone(1300,0,.75,{type:"sine",vol:.14,to:180}); tone(140,.78,.45,{type:"sine",vol:.18,vib:12}); tone(90,.78,.2,{type:"triangle",vol:.12});},
+    swoosh:()=>{ // soft filtered-noise sweep for screen changes
+      const C=ac(); if(!C) return; const t=C.currentTime, dur=.3;
+      const buf=C.createBuffer(1,Math.floor(C.sampleRate*dur),C.sampleRate), d=buf.getChannelData(0);
+      for(let k=0;k<d.length;k++) d[k]=Math.random()*2-1;
+      const src=C.createBufferSource(), f=C.createBiquadFilter(), g=C.createGain();
+      src.buffer=buf; f.type="bandpass"; f.Q.value=1.4;
+      f.frequency.setValueAtTime(500,t); f.frequency.exponentialRampToValueAtTime(2600,t+dur*.8);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.09,t+.07); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      src.connect(f); f.connect(g); g.connect(C.destination); src.start(t); src.stop(t+dur+.02);
+    },
     levelup:()=>{[N.C5,N.E5,N.G5,N.C6,N.E6].forEach((f,k)=>tone(f,k*.07,.18,{type:"square",vol:.06}));}
   };
   return {
@@ -631,9 +657,20 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let i=0, results=[], lastStage=-1, xp=0, classMode=false, timers=[];
 
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
+let quietNext=false; // skip the swoosh once (intro, or when a transition already made a sound)
 function show(html){
   timers.forEach(clearTimeout);timers=[];closeTerm();
   screen.innerHTML=html;screen.scrollTop=0;fit();
+  rise();
+  if(quietNext) quietNext=false; else Sound.play("swoosh");
+}
+/* Micro-animation: each block rises ~12px into place, one after another */
+function rise(){
+  if(reduced()) return;
+  [...screen.children].forEach((el,k)=>{
+    el.animate([{transform:"translateY(12px)",opacity:0},{transform:"translateY(0)",opacity:1}],
+      {duration:300,delay:k*45,easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"});
+  });
 }
 /* No scrolling: if a screen is taller than the phone, shrink headlines, big numbers and spacing
    (never reading text) down to 70%. Only if it still does not fit, the middle may scroll. */
@@ -660,6 +697,7 @@ function setRail(stage){
   [...rail.children].forEach((d,k)=>{d.className=k===stage?"on":k<stage?"done":"";d.removeAttribute("aria-current");if(k===stage)d.setAttribute("aria-current","step");});
 }
 function level(x){return Math.floor(x/SCORING.XP_PER_LEVEL)+1;}
+function setSolo(on){$("#hud").classList.toggle("solo",on);}
 function setHud(){
   $("#lv").textContent="LV "+level(xp);
   $("#lv").setAttribute("aria-label",`Level ${level(xp)}, ${xp} XP`);
@@ -739,34 +777,18 @@ document.addEventListener("focusout",e=>{ const b=e.target.closest&&e.target.clo
 /* ============ 1. Title page ============ */
 function start(){
   i=0;results=[];lastStage=-1;xp=0;classMode=false;
-  setRail(-1);setHud();
+  setRail(-1);setHud();setSolo(true);
   show(`
-   <div class="tile violet">
+   <div class="tile violet titlecard">
      <h1 class="wordmark">${shout("Reality Check")}</h1>
-     <p class="lead-q">How many women are there at each step on the way into Swiss tech?</p>
-     <p>Guess, say how sure you are, then see the real figure from the Women in Tech Index report.</p>
-   </div>
-   <div class="titlerow">
-     <div class="tile lime">${dialSVG("logoDial",8)}</div>
-     <div class="tile"><p class="h-tile">${shout("How good are your guesses?")}</p></div>
+     <p class="lead-q">From school to the first job: how many women make it into Swiss tech?</p>
+     <p class="lead-q">Guess each number, then see the real figure.</p>
    </div>
    <div class="actions">
+     <p class="lead-q tagline">How good are your guesses?</p>
      <button class="btn" id="go" type="button">${shout("Start")}</button>
-     <p class="foot">Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
    </div>`);
-  $("#go").onclick=words;
-  focusFirst();
-}
-
-/* ============ 2. Onboarding: words ============ */
-function words(){
-  setRail(-1);
-  show(`
-   <h1 class="h-tile">${shout("Words you'll meet")}</h1>
-   <div class="bubbles">${bubble("matura")}${bubble("appr")}${bubble("ict")}</div>
-   <p class="muted">Other words get a <button type="button" class="term" data-term="demo" aria-expanded="false">dotted line<span class="qm" aria-hidden="true">?</span></button>: tap them to see what they mean.</p>
-   <div class="actions"><button class="btn" id="go" type="button">${shout("Next")}</button></div>`);
-  $("#go").onclick=howTo;
+  $("#go").onclick=()=>{setSolo(false);howTo();};
   focusFirst();
 }
 
@@ -777,7 +799,7 @@ function howTo(){
    <div class="tile">
      <h1 class="h-tile">${shout("How it works")}</h1>
      <p class="eyebrow muted">${ROUNDS.length} rounds · about 10 minutes</p>
-     <ol class="plain">
+     <ol class="plain" style="margin-bottom:6px">
        <li>Read the question.</li>
        <li>Set your guess between 0 and 100%.</li>
        <li>Say how sure you are: Not sure, Kinda or Very sure.</li>
@@ -785,13 +807,43 @@ function howTo(){
      </ol>
      <p><b>Honest beats lucky.</b> "Close" means within ${SCORING.CLOSE_WITHIN} ${markTerms("percentage points")}. Very sure and close earns the most XP. Very sure and far off earns nothing. "Not sure" still earns XP.</p>
    </div>
+   <div class="actions"><button class="btn" id="go" type="button">${shout("Next")}</button></div>`);
+  $("#go").onclick=words;
+  focusFirst();
+}
+
+/* ============ 3. Onboarding: words (last step before playing) ============ */
+function words(){
+  setRail(-1);
+  show(`
+   <h1 class="h-tile">${shout("Words you'll meet")}</h1>
+   <div class="bubbles">${bubble("matura")}${bubble("appr")}${bubble("ict")}</div>
+   <p class="muted" style="margin-top:12px">Other words get a <button type="button" class="term" data-term="demo" aria-expanded="false">dotted line<span class="qm" aria-hidden="true">?</span></button>: tap them to see what they mean.</p>
    <div class="actions">
      <button class="btn" id="go" type="button">${shout("Let's play")}</button>
      <button class="btn second" id="teach" type="button">Teacher: start class mode</button>
    </div>`);
-  $("#go").onclick=next;
+  $("#go").onclick=e=>letsPlay(e.currentTarget,next);
   $("#teach").onclick=classIntro;
   focusFirst();
+}
+
+/* "Let's play": the button squashes and pops, then a violet circle grows from it and opens onto Stage 1 */
+let busy=false;
+async function letsPlay(btn,then){
+  if(busy) return;
+  if(reduced()){ then(); return; }
+  busy=true;
+  btn.animate([{transform:"scale(1)"},{transform:"scale(1.08,.9)",offset:.35},{transform:"scale(.96,1.05)",offset:.65},{transform:"scale(1.04)"}],{duration:300,easing:"ease-out",fill:"forwards"});
+  Sound.play("swoosh");
+  await wait(220);
+  const r=btn.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const far=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy));
+  const w=document.createElement("div"); w.className="wipe"; w.style.left=cx+"px"; w.style.top=cy+"px"; document.body.appendChild(w);
+  await w.animate([{transform:"scale(0)"},{transform:`scale(${(far*2+40)/40})`}],{duration:520,easing:"cubic-bezier(.6,0,.3,1)",fill:"forwards"}).finished;
+  quietNext=true; then();
+  await w.animate([{opacity:1},{opacity:0}],{duration:320,easing:"ease-out",fill:"forwards"}).finished;
+  w.remove(); busy=false;
 }
 
 function classIntro(){
@@ -811,7 +863,7 @@ function classIntro(){
      <button class="btn" id="go" type="button">${shout("Start")}</button>
      <button class="btn second" id="back" type="button">Back</button>
    </div>`);
-  $("#go").onclick=next;$("#back").onclick=()=>{classMode=false;howTo();};
+  $("#go").onclick=e=>letsPlay(e.currentTarget,next);$("#back").onclick=()=>{classMode=false;words();};
   focusFirst();
 }
 
@@ -931,7 +983,6 @@ function reveal(r,g,sure,cls){
      <div class="axisrow" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
      <div class="legend" aria-hidden="true"><span><i class="y"></i>You ${g}%</span>${cls.length?`<span><i class="c"></i>Class (${cls.length}) ⌀ ${pp(classAvg)}%</span>`:""}<span><i class="r"></i>Real ${fmt(r.answer)}</span></div>
      <p class="offby">${markTerms(dir)}</p>
-     <p class="src">Source: ${REPORT}, ${esc(r.source)} (${esc(yr(r))}).</p>
    </div>
    <div class="actions"><button class="btn" id="go" type="button">${shout("Why?")}</button></div>`);
   i++;
@@ -971,6 +1022,7 @@ function story(r){
      <h2 class="h-tile">${shout("Why?")}</h2>
      <p>${markTerms(r.explanation)}</p>
      <p class="belief"><b>Common belief:</b> ${markTerms(r.misconception)}</p>
+     <p class="src">Source: ${REPORT}, ${esc(r.source)} (${esc(yr(r))}).</p>
    </div>
    ${r.caveat?`<div class="caveat"><strong>Read carefully:</strong> ${markTerms(r.caveat)}</div>`:""}
    <div class="actions"><button class="btn" id="go" type="button">${shout(last?"See my results":"Next round")}</button></div>`);
@@ -1255,6 +1307,7 @@ function sources(){
    <div class="bar"><h2 class="h-tile">${shout("Sources")}</h2><button class="btn second" id="back" type="button" style="min-width:0">Back</button></div>
    <div class="tile">
      <p class="eyebrow muted">About this prototype</p>
+     <p>Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
      <p><b>Data:</b> all figures come from the Women in Tech Index Preliminary Study (Lucerne University of Applied Sciences and Arts, August 2026). Page numbers are those printed in the report. The report records gender as binary (Appendix B.1).</p>
    </div>
    <div class="tablewrap"><table><thead><tr><th>Code</th><th>Fact bank ID</th><th>Stage</th><th>Year</th><th style="text-align:right">Figure</th><th>Report</th></tr></thead><tbody>
@@ -1295,8 +1348,7 @@ function sources(){
      <p><b>AI use:</b> the fact bank was drafted with an AI model from the report and checked by the team. Question texts, explanations, misconceptions and character descriptions were drafted with an AI model, then checked by the team. The game code was written with AI assistance. No AI runs while you play.</p>
      <p><b>Status:</b> content from the team fact bank (freeze date 16 November 2026). All figures have been checked by a second team member; final approval is pending.</p>
    </div>
-   <p><span class="tag">Prototype v0.3 · Checked fact bank</span></p>
-   <p class="foot">Educational prototype by a student team (PROMPT H26). Not official HSLU or Women in Tech Index communication.</p>
+   <p><span class="tag">Prototype v0.4 · Checked fact bank</span></p>
   </div>`;
   srcView.hidden=false;srcView.scrollTop=0;
   $(".app").setAttribute("aria-hidden","true");
@@ -1332,7 +1384,44 @@ async function checkAccents(){
   }catch(e){}
 }
 checkAccents();
-start();
+
+/* ============ Intro curtain ============
+   Full-screen violet with the wordmark; the dial needle spins, then the violet shrinks
+   into the title card and the page appears. Tap or press any key to skip.
+   Reduced motion: a short fade only. Plays once per page load. */
+function intro(){
+  quietNext=true; start();
+  const card=screen.querySelector(".titlecard");
+  const ov=document.createElement("div"); ov.id="intro"; ov.setAttribute("aria-hidden","true");
+  ov.innerHTML=`<p class="wordmark">${shout("Reality Check")}</p>${dialSVG("introDial",0)}<span class="skip">Tap to skip</span>`;
+  document.body.appendChild(ov);
+  const rest=[...screen.children].filter(el=>el!==card).concat([$("#hud")]);
+  let done=false, anims=[];
+  const finish=()=>{ if(done) return; done=true; anims.forEach(a=>{try{a.cancel();}catch(e){}}); ov.remove(); rest.forEach(el=>el.style.opacity=""); };
+  ov.addEventListener("click",finish); addEventListener("keydown",finish,{once:true});
+  if(reduced()){
+    anims.push(ov.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:900,fill:"forwards"}));
+    anims[0].finished.then(finish).catch(()=>{});
+    return;
+  }
+  rest.forEach(el=>el.style.opacity="0");
+  const wm=ov.querySelector(".wordmark"), dl=ov.querySelector(".dial"), needle=dl.querySelector(".needle"), sk=ov.querySelector(".skip");
+  anims.push(wm.animate([{transform:"translateY(24px) scale(.9)",opacity:0},{transform:"translateY(0) scale(1.04)",opacity:1,offset:.7},{transform:"scale(1)",opacity:1}],{duration:650,easing:"cubic-bezier(.3,1.4,.5,1)",fill:"both"}));
+  anims.push(dl.animate([{transform:"scale(.4)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:500,delay:150,easing:"cubic-bezier(.3,1.6,.5,1)",fill:"both"}));
+  needle.style.transform="rotate(0deg)";
+  anims.push(needle.animate([{transform:"rotate(0deg)"},{transform:"rotate(760deg)"},{transform:"rotate(735deg)"}],{duration:1100,delay:250,easing:"cubic-bezier(.3,.1,.2,1)",fill:"forwards"}));
+  anims.push(sk.animate([{opacity:0},{opacity:.8}],{duration:300,delay:500,fill:"both"}));
+  // shrink the violet into the title card
+  const r=card.getBoundingClientRect(), W=innerWidth, H=innerHeight, rad=getComputedStyle(card).borderTopLeftRadius;
+  const inset=`inset(${r.top}px ${W-r.right}px ${H-r.bottom}px ${r.left}px round ${rad})`;
+  const shrink=ov.animate([{clipPath:"inset(0px 0px 0px 0px round 0px)"},{clipPath:inset}],{duration:620,delay:1450,easing:"cubic-bezier(.7,0,.25,1)",fill:"forwards"});
+  anims.push(shrink);
+  anims.push(ov.animate([{opacity:1},{opacity:0}],{duration:260,delay:2020,fill:"forwards"}));
+  [wm,dl,sk].forEach(el=>anims.push(el.animate([{opacity:1},{opacity:0}],{duration:250,delay:1450,fill:"forwards",composite:"replace"})));
+  setTimeout(()=>{ if(done) return; Sound.play("swoosh"); rest.forEach((el,k)=>{ el.style.opacity=""; if(!done) el.animate([{transform:"translateY(12px)",opacity:0},{transform:"translateY(0)",opacity:1}],{duration:320,delay:k*60,easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"}); }); },2000);
+  setTimeout(finish,2350);
+}
+intro();
 </script>
 </body>
 </html>
