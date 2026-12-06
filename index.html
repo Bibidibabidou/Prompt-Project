@@ -118,6 +118,32 @@ ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;
 .titlecard{flex:1 1 auto;justify-content:center;gap:calc(var(--g)*1.4)}
 .titlecard .wordmark{font-size:min(19vw,calc(clamp(52px,calc(var(--u)*11),96px)*var(--k)))}
 .tagline{text-align:center}
+/* Title card decoration: floating figures, tilted dial, pipeline strip */
+.titlecard{overflow:hidden;justify-content:flex-end}
+.titlecard>*{position:relative;z-index:1}
+.titlecard .deco{position:absolute;z-index:0;font:400 var(--sz,28px)/1 var(--shout);color:#8B70FF;pointer-events:none;user-select:none}
+.titlecard .bigdial{position:absolute;z-index:0;right:-8%;top:11%;width:min(44%,200px,26vh);transform:rotate(-8deg);pointer-events:none}
+.titlecard .bigdial .needle{transform-origin:50px 50px;transform:rotate(40deg)}
+.titlecard .lead-q.short{max-width:15em}
+.pipe{background:var(--white);color:var(--ink);border:var(--outline);border-radius:18px;padding:12px 14px 10px;margin-top:calc(var(--g)*.6)}
+.pipe .line{display:flex;align-items:center}
+.pipe .line i{flex:1;height:3px;background:var(--ink)}
+.pipe .line b{flex:none;border:2.5px solid var(--ink);border-radius:50%;background:var(--white)}
+.pipe .line b:nth-of-type(1){width:22px;height:22px;background:var(--lime)}
+.pipe .line b:nth-of-type(2){width:17px;height:17px}
+.pipe .line b:nth-of-type(3){width:12px;height:12px}
+.pipe .labels{display:flex;justify-content:space-between;font:700 13px/1.2 var(--talk);margin-top:6px}
+.meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px;border-radius:999px;background:#DCDFEA;color:#3A3F50;font:600 14px/1.2 var(--talk)}
+.pill svg{width:15px;height:15px;flex:none}
+.btn.go{background:var(--lime);color:var(--ink);gap:10px;width:100%}
+.btn.go svg{width:.95em;height:.95em;flex:none}
+@media (prefers-reduced-motion:no-preference){
+  .titlecard .bigdial{animation:rcBob 4s ease-in-out infinite}
+  .titlecard .bigdial .needle{animation:rcSwing 3.2s ease-in-out infinite}
+  @keyframes rcBob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-6px) rotate(-4deg)}}
+  @keyframes rcSwing{0%,100%{transform:rotate(20deg)}50%{transform:rotate(62deg)}}
+}
 /* HUD on the title page: only sound + About */
 .hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
 .hud .lv,.hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
@@ -806,13 +832,28 @@ function start(){
   setRail(-1);setHud();setSolo(true);
   show(`
    <div class="tile violet titlecard">
+     <span class="deco" aria-hidden="true" style="top:6%;right:7%;--sz:34px">42%</span>
+     <span class="deco" aria-hidden="true" style="top:46%;right:3%;--sz:24px">17%</span>
+     <span class="deco" aria-hidden="true" style="top:16%;left:52%;--sz:20px">?</span>
+     <svg class="bigdial" viewBox="0 0 100 100" aria-hidden="true">
+       <path d="M50 4 A46 46 0 0 0 50 96 Z" fill="#8B70FF"/>
+       <path d="M50 4 A46 46 0 0 1 50 96 Z" fill="#C6F432"/>
+       <circle cx="50" cy="50" r="46" fill="none" stroke="#121212" stroke-width="4"/>
+       <g class="needle"><line x1="50" y1="50" x2="50" y2="14" stroke="#121212" stroke-width="7" stroke-linecap="round"/></g>
+       <circle cx="50" cy="50" r="8" fill="#121212"/></svg>
      <h1 class="wordmark">${shout("Reality Check")}</h1>
-     <p class="lead-q">From school to the first job: how many women make it into Swiss tech?</p>
-     <p class="lead-q">Guess each number, then see the real figure.</p>
+     <p class="lead-q short">How many women make it into Swiss tech?</p>
+     <div class="pipe" aria-label="The way into tech: ${STAGES.join(", ")}">
+       <div class="line" aria-hidden="true"><b></b><i></i><b></b><i></i><b></b></div>
+       <div class="labels" aria-hidden="true">${STAGES.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+     </div>
    </div>
    <div class="actions">
-     <p class="lead-q tagline">How good are your guesses?</p>
-     <button class="btn" id="go" type="button">${shout("Start")}</button>
+     <div class="meta">
+       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>${ROUNDS.length} rounds</span>
+       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 min</span>
+     </div>
+     <button class="btn go" id="go" type="button">${shout("Start the quiz")}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
    </div>`);
   $("#go").onclick=()=>{setSolo(false);howTo();};
   focusFirst();
