@@ -77,7 +77,6 @@ html.no-accents .acc{font-family:var(--talk);font-weight:800}
 
 /* ============ HUD (one row) ============ */
 .hud{display:flex;align-items:center;gap:8px;min-height:48px}
-.lv{font:400 20px/1 var(--shout);white-space:nowrap}
 .xpbar{flex:1;min-width:40px;height:16px;border:var(--outline);border-radius:999px;background:var(--white);overflow:hidden;position:relative}
 .xpbar i{position:absolute;inset:0 auto 0 0;background:var(--lime);border-right:3px solid var(--ink);width:0}
 .xpbar i.zero{border-right:0}
@@ -145,9 +144,9 @@ ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;
   @keyframes rcSwing{0%,100%{transform:rotate(20deg)}50%{transform:rotate(62deg)}}
 }
 /* HUD on the title page: only sound + About */
-.hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
-.hud .lv,.hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
-.hud.solo .lv,.hud.solo .xpbar,.hud.solo .xptxt{opacity:0}
+.hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
+.hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
+.hud.solo .xpbar,.hud.solo .xptxt{opacity:0}
 
 /* ============ Intro curtain ============ */
 #intro{position:fixed;inset:0;z-index:95;background:var(--violet);color:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;cursor:pointer;
@@ -383,7 +382,6 @@ td.c{font-family:var(--mono);white-space:nowrap}
 <body>
 <div class="app">
   <header class="hud" id="hud">
-    <span class="lv" id="lv" aria-label="Level 1">LV 1</span>
     <div class="xpbar" aria-hidden="true"><i id="xpfill" class="zero"></i></div>
     <span class="xptxt" id="xptxt">0 XP</span>
     <button class="iconbtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound"></button>
@@ -409,7 +407,6 @@ const SCORING={
     kinda:{close:80,far:15},   // +80 from moodboard; +15 is a placeholder
     not:{close:60,far:30}      // from brand guide
   },
-  XP_PER_LEVEL:300,
   // Badge "Knows what they don't know": at least this many far-off rounds, and none of them marked "Very sure"
   BADGE_MIN_FAR:2
 };
@@ -631,8 +628,7 @@ const Sound=(()=>{
       f.frequency.setValueAtTime(500,t); f.frequency.exponentialRampToValueAtTime(2600,t+dur*.8);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.09,t+.07); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
       src.connect(f); f.connect(g); g.connect(C.destination); src.start(t); src.stop(t+dur+.02);
-    },
-    levelup:()=>{[N.C5,N.E5,N.G5,N.C6,N.E6].forEach((f,k)=>tone(f,k*.07,.18,{type:"square",vol:.06}));}
+    }
   };
   return {
     play(n){ if(on&&S[n]) try{S[n]();}catch(e){} },
@@ -748,14 +744,12 @@ function setRail(stage){
   rail.hidden=stage<0;
   [...rail.children].forEach((d,k)=>{d.className=k===stage?"on":k<stage?"done":"";d.removeAttribute("aria-current");if(k===stage)d.setAttribute("aria-current","step");});
 }
-function level(x){return Math.floor(x/SCORING.XP_PER_LEVEL)+1;}
+function maxXP(){return ROUNDS.length*SCORING.points.very.close;}
 function setSolo(on){$("#hud").classList.toggle("solo",on);}
 function setHud(){
-  $("#lv").textContent="LV "+level(xp);
-  $("#lv").setAttribute("aria-label",`Level ${level(xp)}, ${xp} XP`);
-  const into=xp%SCORING.XP_PER_LEVEL, f=$("#xpfill");
-  f.style.width=(into/SCORING.XP_PER_LEVEL*100)+"%";
-  f.classList.toggle("zero",into===0);
+  const f=$("#xpfill");
+  f.style.width=Math.min(100,xp/maxXP()*100)+"%";
+  f.classList.toggle("zero",xp===0);
   if(!reduced()) f.style.transition="width .6s cubic-bezier(.3,1.4,.6,1)";
   $("#xptxt").textContent=xp+" XP";
 }
@@ -1017,7 +1011,7 @@ function outcome(close,sure){
 function reveal(r,g,sure,cls){
   const e=Math.abs(g-r.answer), signed=g-r.answer, close=e<=SCORING.CLOSE_WITHIN;
   const p=SCORING.points[sure][close?"close":"far"];
-  const honesty=outcome(close,sure), t=tierOf(e), ti=TIERS.indexOf(t), lvBefore=level(xp);
+  const honesty=outcome(close,sure), t=tierOf(e), ti=TIERS.indexOf(t);
   results.push({r,g,e,p,signed,sure,close,cls,tier:t.key});
   xp+=p;
   const dir=e<0.05?"Exactly right!":`Off by ${pp(e)} percentage points: your guess was too ${signed>0?"high":"low"}.`;
@@ -1069,7 +1063,6 @@ function reveal(r,g,sure,cls){
   },reduced()?0:350);
   later(()=>{
     FX.xpFly($("#plus"),p);
-    if(level(xp)>lvBefore) later(()=>{Sound.play("levelup");FX.toast(`Level up! LV ${level(xp)}`);},reduced()?0:900);
   },reduced()?0:900);
 }
 function fitDots(){
@@ -1249,7 +1242,7 @@ function endCharacter(){
        <p class="eyebrow" style="color:${c.ink}">You are</p>
        <h2 class="cname">${shout(c.name)}</h2>
        <p>${esc(c.d)}</p>
-       <div class="cmeta"><span>LV ${level(xp)}</span><span>${xp} XP</span></div>
+       <div class="cmeta"><span>${xp} XP</span></div>
        <p class="ctag">Reality Check · How good are your guesses?</p>
      </div>
    </div>
@@ -1269,7 +1262,6 @@ function endScore(){
      <p>Out of ${S.max} XP possible</p>
    </div>
    <div class="reveal-list">
-     <div class="rstat wait"><span class="k">Level</span><b>LV ${level(xp)}</b></div>
      <div class="rstat wait"><span class="k">Close guesses<small>within ${SCORING.CLOSE_WITHIN} pp</small></span><b>${S.closeN} / ${ROUNDS.length}</b></div>
      <div class="rstat wait"><span class="k">Honest calls<small>"Very sure" and close, or "Not sure" and far off</small></span><b>${S.honest} / ${ROUNDS.length}</b></div>
    </div>
@@ -1425,7 +1417,7 @@ async function cardPNG(){
   wrap(ctx,c.d,800).forEach((l,k)=>ctx.fillText(l,540,800+k*56));
   // meta pills
   ctx.font='600 34px "Geist Mono", monospace';
-  const pills=[`LV ${level(xp)}`,`${xp} XP`], pw=pills.map(p=>ctx.measureText(p).width+48), total=pw.reduce((a,b)=>a+b,0)+24;
+  const pills=[`${xp} XP`], pw=pills.map(p=>ctx.measureText(p).width+48), total=pw.reduce((a,b)=>a+b,0)+24;
   let x=540-total/2; ctx.lineWidth=4; ctx.strokeStyle=c.ink;
   pills.forEach((p,k)=>{rrect(ctx,x,1000,pw[k],64,32);ctx.stroke();ctx.fillText(p,x+pw[k]/2,1044);x+=pw[k]+24;});
   ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(150,1095);ctx.lineTo(930,1095);ctx.stroke();ctx.setLineDash([]);
@@ -1491,7 +1483,7 @@ function sources(){
      </tbody></table></div>
      <p><b>Feedback after each guess</b> depends on how close you were: ${TIERS.map(x=>`${esc(x.h)} (${x.max===Infinity?"more than 20":x.max===0.5?"exact":"within "+x.max} pp)`).join(", ")}.</p>
      <p><b>Your character</b> comes from two things: whether you guessed too high, too low or close on average (within ${CHAR_RULES.BIAS_CLOSE} pp), and how many honest calls you made (${CHAR_RULES.HONEST_MIN} or more of ${ROUNDS.length}). Characters: ${Object.values(CHARACTERS).map(c=>esc(c.name)).join(", ")}.</p>
-     <p>A new level every ${SCORING.XP_PER_LEVEL} XP. No streaks, timers, lives, purchases or rankings of classmates.</p>
+     <p>No levels, streaks, timers, lives, purchases or rankings of classmates.</p>
      <p><b>Privacy:</b> no accounts, no tracking. Class guesses are typed in as plain numbers without names and are gone when the page is closed. Sharing your card creates the image on your device; nothing is sent to a server.</p>
    </div>
    <div class="tile">
