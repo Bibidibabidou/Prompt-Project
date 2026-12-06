@@ -290,7 +290,8 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 
 /* After-quiz navigation: swipe + small arrows */
 #screen.swipe{touch-action:pan-y}
-.swipehint{color:var(--violet-text);font-weight:600}
+.swipehint{color:var(--violet-text);font-weight:600;text-align:center;align-self:center;margin-top:auto}
+.swipehint + .endnav.endnav{margin-top:0}
 @media (prefers-reduced-motion:no-preference){.swipehint{animation:nudge 1.6s ease-in-out infinite}}
 @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
 .endnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
@@ -1082,7 +1083,6 @@ function story(r){
      <h2 class="h-tile">${shout("Why?")}</h2>
      <p>${markTerms(r.explanation)}</p>
      <p class="belief"><b>Common belief:</b> ${markTerms(r.misconception)}</p>
-     <p class="src">Source: ${REPORT}, ${esc(r.source)} (${esc(yr(r))}).</p>
    </div>
    ${r.caveat?`<div class="caveat"><strong>Read carefully:</strong> ${markTerms(r.caveat)}</div>`:""}
    <div class="actions"><button class="btn" id="go" type="button">${shout(last?"See my results":"Next round")}</button></div>`);
@@ -1115,12 +1115,12 @@ function summary(){
 }
 const END_SCREENS=[endTakeaway,endCharacter,endScore,endPicture,endFields,endFieldGap,endCTA,endClose];
 function endTop(){
-  return `<div class="endtop"><span class="eyebrow muted">After the quiz</span>${endIdx===0?`<span class="eyebrow swipehint" aria-hidden="true">Swipe →</span>`:""}</div>`;
+  return `<div class="endtop"><span class="eyebrow muted">After the quiz</span></div>`;
 }
 /* Small ← dots → bar at the bottom of every after-quiz screen */
 function endNav(extra=""){
   const n=END_SCREENS.length, last=endIdx===n-1;
-  return `${extra}<nav class="endnav" aria-label="After the quiz">
+  return `${extra}${endIdx===0?`<p class="eyebrow swipehint" aria-hidden="true">Swipe →</p>`:""}<nav class="endnav" aria-label="After the quiz">
     <button class="navbtn" id="prevS" type="button" aria-label="Previous screen" ${endIdx===0?"disabled":""}>←</button>
     <span class="dots" role="img" aria-label="Screen ${endIdx+1} of ${n}">${END_SCREENS.map((_,k)=>`<i class="${k<=endIdx?"on":""}"></i>`).join("")}</span>
     <button class="navbtn" id="nextS" type="button" aria-label="Next screen" ${last?"disabled":""}>→</button>
@@ -1202,10 +1202,9 @@ function endTakeaway(){
    ${endTop()}
    <div class="tile violet">
      <p class="eyebrow">The big takeaway</p>
-     <h2 class="h-big">${shout("The biggest drop comes before uni even starts.")}</h2>
+     <h2 class="h-big" style="margin-bottom:calc(var(--g)*1.6)">${shout("The biggest drop comes before uni even starts.")}</h2>
      <p class="lead">${markTerms(END_FACTS.E1.text)}</p>
-     <p>Matura or apprenticeship: the choices made at your age shape who ends up in tech.</p>
-     <p class="src">Source: ${REPORT}, ${END_FACTS.E1.src}.</p>
+     <p class="lead">Matura or apprenticeship: the choices made at your age shape who ends up in tech.</p>
    </div>
    ${endNav()}`);
   focusFirst();
@@ -1298,7 +1297,6 @@ function endPicture(){
      <div class="rstat wait"><span class="k">Biggest miss<small>${esc(S.miss.r.code)} · real ${fmt(S.miss.r.answer)}</small></span><b>${pp(S.miss.e)} pp</b></div>
      <div class="rstat wait"><span class="k">Stage you knew least<small>average gap ${pp(S.worst.avg)} pp</small></span><b>${shout(S.worst.n)}</b></div>
    </div>
-   <p class="badge ${S.badge?"got":""}">Badge · Knows what they don't know${S.badge?"":" (not this time)"}</p>
    ${endNav()}`);
   focusFirst();
   popIn([...screen.querySelectorAll(".rstat")],reduced()?0:300);
@@ -1332,7 +1330,6 @@ function endFieldGap(){
        <div><b>${fmt(m.b)}</b><span>Computer Science</span></div>
      </div>
      <p class="belief">Overall, change is slow: at today's pace, ICT jobs won't reach one fifth women before the 2040s.</p>
-     <p class="src">Source: ${REPORT}, ${m.src}.</p>
    </div>
    ${endNav()}`);
   focusFirst();
@@ -1367,13 +1364,10 @@ function endClose(){
    </div>
    <div class="actions">
      <button class="btn" id="shareq" type="button">${shout("Share the quiz")}</button>
-     <div class="actions pair" style="width:100%;margin:0;padding:0">
-       <button class="btn second" id="again" type="button">Play again</button>
-       <button class="btn second" id="src2" type="button">About</button>
-     </div>
+     <button class="btn second" id="again" type="button">Play again</button>
    </div>
    ${endNav()}`);
-  $("#shareq").onclick=shareQuiz;$("#again").onclick=()=>{endMode=false;start();};$("#src2").onclick=sources;
+  $("#shareq").onclick=shareQuiz;$("#again").onclick=()=>{endMode=false;start();};
   focusFirst();
   later(()=>{Sound.play("fanfare");FX.burst(screen.querySelector(".tile.violet"),{n:90});},reduced()?0:250);
 }
