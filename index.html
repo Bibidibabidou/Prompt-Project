@@ -305,9 +305,7 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 .sharebtn{align-self:center;margin-top:auto}
 .sharebtn + .endnav{margin-top:0}
 /* Two ways in */
-.paths{gap:calc(var(--g)*.7)}
-.pathrow{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.pathrow .chip{min-width:9.8em;justify-content:center}
+
 
 /* Character card */
 .ccard{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(var(--g)*.7);text-align:center}
@@ -331,10 +329,26 @@ fieldset.sure{border:0;padding:0;margin:0;display:grid;grid-template-columns:rep
 .badge.got::before{content:"★"}
 
 /* Tech work */
-.jobs{display:flex;flex-wrap:wrap;gap:5px}
-.jobs span{border:var(--outline);border-radius:999px;padding:1px 9px;font:700 15px/1.25 var(--talk);background:var(--white)}
-.jobs span:nth-child(3n+1){background:var(--lime)}
-.jobs span:nth-child(3n+2){background:var(--violet);color:var(--white)}
+.jobs{display:flex;flex-wrap:wrap;gap:7px}
+.jobchip{border:var(--outline);border-radius:999px;padding:5px 12px;min-height:40px;font:700 15px/1.2 var(--talk);background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink);touch-action:manipulation}
+.jobchip.appr{background:var(--lime)}
+.jobchip.matura{background:var(--violet);color:var(--white)}
+.jobchip[aria-expanded="true"],.jobchip[aria-pressed="true"]{transform:translateY(3px);box-shadow:none;outline:3px solid var(--ink);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font:600 14px/1.2 var(--talk)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:var(--white);vertical-align:-1px;margin-right:5px}
+.legend i.appr{background:var(--lime)} .legend i.matura{background:var(--violet)}
+.jobhint{border:3px dashed var(--ink);border-radius:var(--r-tile);padding:var(--pad);text-align:center;color:var(--muted);font-weight:600}
+.jobcard .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.jobcard .x{flex:none;width:44px;height:44px;border:var(--outline);border-radius:14px;background:var(--white);font:400 22px/1 var(--talk);cursor:pointer;color:var(--ink)}
+.jobcard .jrow{display:grid;grid-template-columns:1fr;gap:2px;border-top:2px dashed var(--ink);padding-top:calc(var(--g)*.7)}
+.jobcard .fact{background:var(--coral);border:var(--outline);border-radius:16px;padding:8px 12px}
+.jobcard .fact .eyebrow{color:var(--ink)}
+.jobcard .try{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border:var(--outline);border-radius:16px;padding:6px 12px;font-weight:700;text-decoration:none;background:var(--white);box-shadow:0 3px 0 var(--ink)}
+.jobcard .try span:last-child{font:400 22px/1 var(--shout)}
+@media (prefers-reduced-motion:no-preference){.jobcard{animation:popin .22s cubic-bezier(.3,1.5,.6,1)}}
+.hook{gap:calc(var(--g)*.7)}
+.hook .jobs{gap:6px}
+.hook .jobchip{min-height:36px;padding:3px 10px;font-size:14px}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
 .vs div{border:var(--outline);border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:var(--white)}
 .vs b{font:400 calc(clamp(28px,calc(var(--u)*4.6),40px)*var(--k))/1 var(--shout)}
@@ -517,7 +531,7 @@ const TERMS={
  demo:{t:"Like this!",d:"Words with a dotted line and a ? have a short explanation. Tap them (or hover on a laptop)."},
  pp:{t:"Percentage points",re:/percentage points/,d:"The difference between two percentages: 20% to 23% is +3 percentage points."}
 };
-const TERM_KEYS=["pam","bm","uas","uni","occ","sector","pp"];
+const TERM_KEYS=["pam","bm","uas","uni","occ","sector"]; // "pp" (percentage points) is no longer tappable
 
 /* =====================================================================
    END SEQUENCE CONTENT: only checked facts from the team fact bank
@@ -535,14 +549,46 @@ const END_FACTS={
  MGMT:{text:"Women in top management across the tech industry: 17% (2025).",src:"Section 7.2, pp. 15–16"},
  EU:{text:"Women in tech roles in Europe: 19% (2025). External source (McKinsey) cited by the report; Europe, not Switzerland.",src:"Section 1, p. 3"}
 };
-// Tech job examples: no figures; from the Women in Digital Switzerland description in our content
-const JOBS=["Developer","Data analyst","UX designer","IT support","Cybersecurity","Product manager",
- "Game developer","AI & machine learning","Web designer","Network engineer","Medical informatics","Business IT","Robotics","Digital marketing"];
-// Two ways in (general information about Swiss education paths, not report figures)
-const PATHS={
- appr:"An ICT apprenticeship, e.g. Informatiker/in EFZ or Mediamatiker/in EFZ.",
- matura:"An ICT degree at a university or university of applied sciences."
-};
+// Job profiles for "Where could tech take you?".
+// day / skills / route: general information about Swiss education paths and jobs, not report figures.
+// fact: ONLY figures from END_FACTS (the report); jobs without a matching report figure have no fact.
+// path: "appr" apprenticeship, "matura" Matura and study, "both". org: id in ORGS.
+const JOBS=[
+ {n:"Developer",path:"both",org:"techface",
+  day:"Building and testing features for an app or website with a small team, then fixing what users report.",
+  route:"Informatiker/in EFZ (Applikationsentwicklung), or Matura and a computer science degree.",
+  skills:"Logical thinking, patience, explaining your ideas.",fact:()=>`Only ${fmt(END_FACTS.MEDINF.b)} of Computer Science students at Swiss universities are women.`},
+ {n:"IT support",path:"appr",org:"g4m",
+  day:"Setting up laptops and accounts, and helping colleagues when something stops working.",
+  route:"ICT-Fachmann/-frau EFZ, or Informatiker/in EFZ (Plattformentwicklung).",
+  skills:"Calm under pressure, people skills, solving puzzles.",fact:()=>END_FACTS.OCC.text},
+ {n:"Network engineer",path:"appr",org:"g4m",
+  day:"Planning and looking after the networks and servers that keep a company online.",
+  route:"Informatiker/in EFZ (Plattformentwicklung), then further training.",
+  skills:"Careful work, curiosity about how things connect."},
+ {n:"Business IT",path:"both",org:"techface",
+  day:"Working between a business team and the developers, so the software does what the company needs.",
+  route:"Entwickler/in digitales Business EFZ, or a Business Information Technology degree.",
+  skills:"Organisation, communication, interest in how companies work."},
+ {n:"UX designer",path:"both",org:"techface",
+  day:"Talking to users, sketching screens and testing which version people actually understand.",
+  route:"Mediamatiker/in EFZ or Interactive Media Designer EFZ, or a design degree at a university of applied sciences.",
+  skills:"Empathy, drawing, asking good questions."},
+ {n:"Cybersecurity",path:"both",org:"techface",
+  day:"Looking for weak spots in systems before attackers do, and helping when something goes wrong.",
+  route:"Informatiker/in EFZ (Plattformentwicklung), or a degree in computer science or information security.",
+  skills:"Thinking like a detective, staying calm, learning new things fast."},
+ {n:"Data analyst",path:"matura",org:"csnow",
+  day:"Turning messy numbers into charts that help a team decide what to do next.",
+  route:"Matura, then a degree in data science, business IT or statistics.",
+  skills:"Curiosity, maths, telling a story with numbers."},
+ {n:"Medical informatics",path:"matura",org:"csnow",
+  day:"Making hospital software work for doctors and nurses, from patient records to lab results.",
+  route:"Matura, then a Medical Informatics degree at a university of applied sciences.",
+  skills:"Interest in health, organisation, teamwork.",fact:()=>`${fmt(END_FACTS.MEDINF.a)} of Medical Informatics students are women, almost four times the share in Computer Science.`}
+];
+const PATH_LABEL={appr:"Apprenticeship",matura:"Matura and study",both:"Both routes"};
+let pickedJob=null; // the job the player says they would try (closing screen); stays on this device
 const ORGS=[
  {id:"g4m",name:"Girls4MINT",for:"Ages 13–17 · Apprenticeship ideas",cls:"a",show:true,
   d:"Tech and MINT workshops for girls, including ideas for apprenticeships.",url:"https://www.faszinationtechnik.ch/girlsformint/"},
@@ -1113,7 +1159,7 @@ function summary(){
   const charKey=dirKey+"-"+(honest>=CHAR_RULES.HONEST_MIN?"steady":"bold");
   return {max,bias,miss,worst,honest,closeN,badge,charKey,ch:CHARACTERS[charKey]};
 }
-const END_SCREENS=[endTakeaway,endCharacter,endScore,endPicture,endFields,endFieldGap,endCTA,endClose];
+const END_SCREENS=[endTakeaway,endCharacter,endScore,endPicture,endJobs,endFieldGap,endClose];
 function endTop(){
   return `<div class="endtop"><span class="eyebrow muted">After the quiz</span></div>`;
 }
@@ -1246,7 +1292,7 @@ function endCharacter(){
      </div>
    </div>
    ${endNav(`<button class="btn second sharebtn" id="share" type="button">Share my card</button>`)}`);
-  $("#share").onclick=shareCard;
+  $("#share").onclick=()=>shareCard($("#share"));
   focusFirst();
   later(()=>{Sound.play("fanfare");FX.move($("#card"),"pop");FX.burst($("#card"),{n:70});},reduced()?0:200);
 }
@@ -1302,19 +1348,43 @@ function endPicture(){
   popIn([...screen.querySelectorAll(".rstat")],reduced()?0:300);
 }
 
-/* 5 · Tech is more than coding: fields + both paths into them */
-function endFields(){
+/* 5 · Where could tech take you? Tap a job chip to open its card (one card at a time) */
+function jobChip(j,k,attr){return `<button class="jobchip ${j.path==="both"?"":j.path}" type="button" data-job="${k}" ${attr}>${esc(j.n)}</button>`;}
+function endJobs(){
   show(`
    ${endTop()}
-   <h2 class="h-tile">${shout("Tech is more than coding")}</h2>
-   <div class="jobs" aria-label="Examples of tech fields">${JOBS.map(j=>`<span>${esc(j)}</span>`).join("")}</div>
-   <div class="tile paths">
-     <p><b>Two ways in:</b></p>
-     <div class="pathrow"><span class="chip appr">Apprenticeship</span><p>${PATHS.appr}</p></div>
-     <div class="pathrow"><span class="chip matura">Matura</span><p>${PATHS.matura}</p></div>
-   </div>
+   <h2 class="h-tile">${shout("Where could tech take you?")}</h2>
+   <p>Tap a job to see what it's really like.</p>
+   <div class="legend" aria-hidden="true"><span><i class="appr"></i>Apprenticeship</span><span><i class="matura"></i>Matura and study</span><span><i></i>Both</span></div>
+   <div class="jobs" role="group" aria-label="Tech jobs">${JOBS.map((j,k)=>jobChip(j,k,`aria-expanded="false" aria-controls="jobslot"`)).join("")}</div>
+   <div id="jobslot"><p class="jobhint">Pick a job above to open its card.</p></div>
    ${endNav()}`);
+  screen.querySelectorAll(".jobchip").forEach(b=>b.onclick=()=>openJob(+b.dataset.job));
   focusFirst();
+}
+function openJob(k){
+  const chips=[...screen.querySelectorAll(".jobchip")], slot=$("#jobslot"), wasOpen=chips[k].getAttribute("aria-expanded")==="true";
+  chips.forEach(c=>c.setAttribute("aria-expanded","false"));
+  if(wasOpen){ slot.innerHTML=`<p class="jobhint">Pick a job above to open its card.</p>`; fit(); chips[k].focus(); return; }
+  chips[k].setAttribute("aria-expanded","true");
+  const j=JOBS[k], o=ORGS.find(x=>x.id===j.org), fact=j.fact?j.fact():"";
+  slot.innerHTML=`<div class="tile jobcard" role="region" aria-labelledby="jobh">
+     <div class="top">
+       <div><span class="chip ${j.path==="appr"?"appr":j.path==="matura"?"matura":""}">${PATH_LABEL[j.path]}</span>
+       <h3 class="h-tile" id="jobh" tabindex="-1" style="margin-top:6px">${shout(j.n)}</h3></div>
+       <button class="x" type="button" aria-label="Close ${esc(j.n)}">×</button>
+     </div>
+     <div class="jrow"><p class="eyebrow muted">A normal day</p><p>${esc(j.day)}</p></div>
+     <div class="jrow"><p class="eyebrow muted">How you get there</p><p>${esc(j.route)}</p></div>
+     <div class="jrow"><p class="eyebrow muted">Skills that help</p><p>${esc(j.skills)}</p></div>
+     ${fact?`<div class="fact"><p class="eyebrow">Surprising fact</p><p><b>${esc(fact)}</b></p></div>`:""}
+     <a class="try" href="${o.url}" target="_blank" rel="noopener"><span>Try it: ${esc(o.name)}<span class="sr-only"> (opens in a new tab)</span></span><span aria-hidden="true">↗</span></a>
+   </div>`;
+  slot.querySelector(".x").onclick=()=>openJob(k);
+  Sound.play("select");
+  fit();
+  $("#jobh").focus({preventScroll:true});
+  slot.scrollIntoView({block:"nearest",behavior:reduced()?"auto":"smooth"});
 }
 
 /* 6 · It depends a lot on the field (+ change is slow) */
@@ -1335,39 +1405,31 @@ function endFieldGap(){
   focusFirst();
 }
 
-/* 7 · Call to action: organisations */
-function endCTA(){
-  const orgs=ORGS.filter(o=>o.show);
-  show(`
-   ${endTop()}
-   <h2 class="h-tile">${shout("See it for yourself")}</h2>
-   <p>Try a workshop, meet women who work in tech, or join a network:</p>
-   <div class="orgs">
-     ${orgs.map(o=>`<a class="org" href="${o.url}" target="_blank" rel="noopener">
-        <b>${esc(o.name)}</b><span class="go" aria-hidden="true">↗</span>
-        <p>${esc(o.d)}</p>
-        <span class="for ${o.cls}">${esc(o.for)}</span>
-        <span class="sr-only">(opens in a new tab)</span></a>`).join("")}
-   </div>
-   <p class="src">More organisations on the About page.</p>
-   ${endNav()}`);
-  focusFirst();
-}
-
-/* 8 · Core message */
+/* 7 · Core message + personal hook + share the quiz with your character card */
 function endClose(){
   show(`
    ${endTop()}
-   <div class="tile violet grow" style="justify-content:center">
+   <div class="tile violet">
      <h2 class="slogan">${shout(CORE_MESSAGE)}</h2>
      <p class="lead">Now you know the real numbers. Pass them on.</p>
+   </div>
+   <div class="tile hook">
+     <h3 class="h-tile">${shout("Which job would you try?")}</h3>
+     <div class="jobs" role="group" aria-label="Pick a job">${JOBS.map((j,k)=>jobChip(j,k,`aria-pressed="${pickedJob===k}"`)).join("")}</div>
+     <p class="muted" id="pickline">${pickedJob===null?"Pick one and it goes on your card.":`On your card: I'd try ${esc(JOBS[pickedJob].n)}.`}</p>
    </div>
    <div class="actions">
      <button class="btn" id="shareq" type="button">${shout("Share the quiz")}</button>
      <button class="btn second" id="again" type="button">Play again</button>
    </div>
    ${endNav()}`);
-  $("#shareq").onclick=shareQuiz;$("#again").onclick=()=>{endMode=false;start();};
+  screen.querySelectorAll(".hook .jobchip").forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.job; pickedJob=pickedJob===k?null:k;
+    screen.querySelectorAll(".hook .jobchip").forEach(c=>c.setAttribute("aria-pressed",String(+c.dataset.job===pickedJob)));
+    $("#pickline").textContent=pickedJob===null?"Pick one and it goes on your card.":`On your card: I'd try ${JOBS[pickedJob].n}.`;
+    Sound.play("select");
+  });
+  $("#shareq").onclick=()=>shareCard($("#shareq"),true);$("#again").onclick=()=>{endMode=false;pickedJob=null;start();};
   focusFirst();
   later(()=>{Sound.play("fanfare");FX.burst(screen.querySelector(".tile.violet"),{n:90});},reduced()?0:250);
 }
@@ -1376,11 +1438,6 @@ function endClose(){
 async function copyLink(){
   try{await navigator.clipboard.writeText(GAME_URL);return true;}catch(e){}
   try{const t=document.createElement("textarea");t.value=GAME_URL;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();return ok;}catch(e){return false;}
-}
-async function shareQuiz(){
-  const data={title:"Reality Check",text:"How good are your guesses? A quiz about women in Swiss tech.",url:GAME_URL};
-  try{ if(navigator.share){await navigator.share(data);return;} }catch(e){ if(e&&e.name==="AbortError")return; }
-  FX.toast(await copyLink()?"Link copied!":"Link: "+esc(GAME_URL),3200);
 }
 function svgImage(svg){
   return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
@@ -1411,7 +1468,7 @@ async function cardPNG(){
   wrap(ctx,c.d,800).forEach((l,k)=>ctx.fillText(l,540,800+k*56));
   // meta pills
   ctx.font='600 34px "Geist Mono", monospace';
-  const pills=[`${xp} XP`], pw=pills.map(p=>ctx.measureText(p).width+48), total=pw.reduce((a,b)=>a+b,0)+24;
+  const pills=[`${xp} XP`].concat(pickedJob===null?[]:[`I'd try: ${JOBS[pickedJob].n}`]), pw=pills.map(p=>ctx.measureText(p).width+48), total=pw.reduce((a,b)=>a+b,0)+24;
   let x=540-total/2; ctx.lineWidth=4; ctx.strokeStyle=c.ink;
   pills.forEach((p,k)=>{rrect(ctx,x,1000,pw[k],64,32);ctx.stroke();ctx.fillText(p,x+pw[k]/2,1044);x+=pw[k]+24;});
   ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(150,1095);ctx.lineTo(930,1095);ctx.stroke();ctx.setLineDash([]);
@@ -1420,12 +1477,17 @@ async function cardPNG(){
   ctx.fillText(GAME_URL.replace("https://","").replace(/\/$/,""),540,1186);
   return await new Promise(r=>cv.toBlob(r,"image/png"));
 }
-async function shareCard(){
-  const btn=$("#share"); if(btn) btn.disabled=true;
+/* Share the character card image together with the quiz link (used on the character screen and the closing screen) */
+async function shareCard(btn=$("#share"),quiz=false){
+  if(btn) btn.disabled=true;
   try{
     const blob=await cardPNG(), file=new File([blob],"reality-check-card.png",{type:"image/png"});
-    const data={files:[file],title:"Reality Check",text:`I'm ${S.ch.name} in Reality Check. How good are your guesses? ${GAME_URL}`};
+    const job=pickedJob===null?"":` I'd try ${JOBS[pickedJob].n}.`;
+    const text=quiz?`I'm ${S.ch.name} in Reality Check.${job} How many women make it into Swiss tech? Guess for yourself: ${GAME_URL}`
+                   :`I'm ${S.ch.name} in Reality Check.${job} How good are your guesses? ${GAME_URL}`;
+    const data={files:[file],title:"Reality Check",text};
     if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share(data); }
+    else if(quiz&&navigator.share){ await navigator.share({title:"Reality Check",text,url:GAME_URL}); }
     else{
       const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
