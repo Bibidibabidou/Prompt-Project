@@ -118,31 +118,28 @@ ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;
 .titlecard .wordmark{font-size:min(19vw,calc(clamp(52px,calc(var(--u)*11),96px)*var(--k)))}
 .tagline{text-align:center}
 /* Title card decoration: floating figures, tilted dial, pipeline strip */
-.titlecard{overflow:hidden;justify-content:flex-end}
+.titlecard{overflow:hidden;justify-content:flex-end;padding-bottom:calc(var(--pad)*2 + 6px);
+  background-image:radial-gradient(rgba(255,255,255,.17) 1.2px,transparent 1.8px);background-size:16px 16px;background-position:8px 8px}
+.titlecard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.4;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .titlecard>*{position:relative;z-index:1}
 .titlecard .deco{position:absolute;z-index:0;font:400 var(--sz,28px)/1 var(--shout);color:#8B70FF;pointer-events:none;user-select:none}
-.titlecard .bigdial{position:absolute;z-index:0;right:-8%;top:11%;width:min(44%,200px,26vh);transform:rotate(-8deg);pointer-events:none}
-.titlecard .bigdial .needle{transform-origin:50px 50px;transform:rotate(40deg)}
+.titlecard .hero{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(var(--g)*1.2)}
+.titlecard .hero .wordmark{font-size:min(22vw,calc(112px*var(--k)))}
 .titlecard .lead-q.short{max-width:15em}
-.pipe{background:var(--white);color:var(--ink);border:var(--outline);border-radius:18px;padding:12px 14px 10px;margin-top:calc(var(--g)*.6)}
+.pipe{background:#7859FF;color:var(--white);border:2px solid rgba(255,255,255,.28);border-radius:18px;padding:12px 14px 10px}
 .pipe .line{display:flex;align-items:center}
-.pipe .line i{flex:1;height:3px;background:var(--ink)}
-.pipe .line b{flex:none;border:2.5px solid var(--ink);border-radius:50%;background:var(--white)}
-.pipe .line b:nth-of-type(1){width:22px;height:22px;background:var(--lime)}
+.pipe .line i{flex:1;height:3px;background:rgba(255,255,255,.75)}
+.pipe .line b{flex:none;border:2.5px solid var(--white);border-radius:50%;background:#7859FF}
+.pipe .line b:nth-of-type(1){width:22px;height:22px;background:var(--lime);border-color:var(--ink)}
 .pipe .line b:nth-of-type(2){width:17px;height:17px}
 .pipe .line b:nth-of-type(3){width:12px;height:12px}
-.pipe .labels{display:flex;justify-content:space-between;font:700 13px/1.2 var(--talk);margin-top:6px}
+.pipe .labels{display:flex;justify-content:space-between;font:700 14px/1.2 var(--talk);margin-top:6px}
 .meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px;border-radius:999px;background:#DCDFEA;color:#3A3F50;font:600 14px/1.2 var(--talk)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px;border-radius:999px;background:#7859FF;color:var(--white);font:600 14px/1.2 var(--talk)}
 .pill svg{width:15px;height:15px;flex:none}
 .btn.go{background:var(--lime);color:var(--ink);gap:10px;width:100%}
 .btn.go svg{width:.95em;height:.95em;flex:none}
-@media (prefers-reduced-motion:no-preference){
-  .titlecard .bigdial{animation:rcBob 4s ease-in-out infinite}
-  .titlecard .bigdial .needle{animation:rcSwing 3.2s ease-in-out infinite}
-  @keyframes rcBob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-6px) rotate(-4deg)}}
-  @keyframes rcSwing{0%,100%{transform:rotate(20deg)}50%{transform:rotate(62deg)}}
-}
 /* HUD on the title page: only sound + About */
 .hud.solo .xpbar,.hud.solo .xptxt{visibility:hidden}
 .hud .xpbar,.hud .xptxt{transition:opacity .35s ease}
@@ -151,7 +148,7 @@ ol.plain,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;
 /* ============ Intro curtain ============ */
 #intro{position:fixed;inset:0;z-index:95;background:var(--violet);color:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;cursor:pointer;
   -webkit-tap-highlight-color:transparent;padding:24px;text-align:center}
-#intro .wordmark{font-size:min(19vw,96px)}
+#intro .wordmark{font-size:min(22vw,112px)}
 #intro .dial{width:min(38vw,164px);background:var(--white);border:var(--outline);border-radius:50%;padding:6px;box-shadow:0 5px 0 var(--ink)}
 #intro .skip{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));font:400 var(--lab) var(--mono);opacity:.8}
 /* Let's play: violet circle wipe */
@@ -873,27 +870,31 @@ function start(){
   setRail(-1);setHud();setSolo(true);
   show(`
    <div class="tile violet titlecard">
-     <span class="deco" aria-hidden="true" style="top:6%;right:7%;--sz:34px">42%</span>
-     <span class="deco" aria-hidden="true" style="top:46%;right:3%;--sz:24px">17%</span>
-     <span class="deco" aria-hidden="true" style="top:16%;left:52%;--sz:20px">?</span>
-     <svg class="bigdial" viewBox="0 0 100 100" aria-hidden="true">
-       <path d="M50 4 A46 46 0 0 0 50 96 Z" fill="#8B70FF"/>
-       <path d="M50 4 A46 46 0 0 1 50 96 Z" fill="#C6F432"/>
-       <circle cx="50" cy="50" r="46" fill="none" stroke="#121212" stroke-width="4"/>
-       <g class="needle"><line x1="50" y1="50" x2="50" y2="14" stroke="#121212" stroke-width="7" stroke-linecap="round"/></g>
-       <circle cx="50" cy="50" r="8" fill="#121212"/></svg>
-     <h1 class="wordmark">${shout("Reality Check")}</h1>
-     <p class="lead-q short">How many women make it into Swiss tech?</p>
+     <span class="deco" aria-hidden="true" style="top:-1%;right:-3%;--sz:54px;opacity:1">29.4%</span>
+     <span class="deco" aria-hidden="true" style="top:9%;right:4%;--sz:34px;opacity:1">16.4%</span>
+     <span class="deco" aria-hidden="true" style="top:3%;right:34%;--sz:26px;opacity:0.85">61.9%</span>
+     <span class="deco" aria-hidden="true" style="top:17%;right:-4%;--sz:28px;opacity:0.85">24%</span>
+     <span class="deco" aria-hidden="true" style="top:15%;right:27%;--sz:20px;opacity:0.7">13.8%</span>
+     <span class="deco" aria-hidden="true" style="top:6%;right:56%;--sz:18px;opacity:0.6">19%</span>
+     <span class="deco" aria-hidden="true" style="top:25%;right:14%;--sz:18px;opacity:0.6">17%</span>
+     <span class="deco" aria-hidden="true" style="top:28%;right:36%;--sz:14px;opacity:0.45">8.8%</span>
+     <span class="deco" aria-hidden="true" style="top:12%;right:50%;--sz:15px;opacity:0.5">?</span>
+     <span class="deco" aria-hidden="true" style="top:35%;right:2%;--sz:15px;opacity:0.45">23.9%</span>
+     <span class="deco" aria-hidden="true" style="top:21%;right:48%;--sz:13px;opacity:0.35">%</span>
+     <div class="hero">
+       <h1 class="wordmark">${shout("Reality Check")}</h1>
+       <p class="lead-q short">How many women make it into Swiss tech?</p>
+     </div>
+     <div class="meta">
+       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>${ROUNDS.length} rounds</span>
+       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 min</span>
+     </div>
      <div class="pipe" aria-label="The way into tech: ${STAGES.join(", ")}">
        <div class="line" aria-hidden="true"><b></b><i></i><b></b><i></i><b></b></div>
        <div class="labels" aria-hidden="true">${STAGES.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
      </div>
    </div>
    <div class="actions">
-     <div class="meta">
-       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>${ROUNDS.length} rounds</span>
-       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 min</span>
-     </div>
      <button class="btn go" id="go" type="button">${shout("Start the quiz")}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
    </div>`);
   $("#go").onclick=()=>{setSolo(false);howTo();};
